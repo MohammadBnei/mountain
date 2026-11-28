@@ -35,8 +35,8 @@
 // atlas's service account), ATLAS_BRIDGE_TOKEN_URL (authentik's token endpoint; default
 // https://authentik.bnei.dev/application/o/token/) and ATLAS_BRIDGE_AUTH_HOST (the Host the token request carries, for
 // a token URL that is authentik's in-cluster Service; unset = the URL's own), and FEED_ENABLED (true turns on the
-// owner's feed, feed.go: alert and deploy threads rebuilt from the bridge, served on /api/feed and shown on /feed,
-// feed_page.go; off by default, then those routes answer 404 and nothing runs; --dev --feed-fixture turns it on over a
+// owner's feed, feed.go: alert and deploy threads rebuilt from the bridge, served on /api/feed and /api/feed/{id}
+// for the game's strategy view; off by default, then those routes answer 404 and nothing runs; --dev --feed-fixture turns it on over a
 // file instead). All of it is read once, in config.go;
 // the libraries' own reads (pgx's PG* defaults, the proxy variables, SSL_CERT_*, client-go's KUBERNETES_SERVICE_HOST
 // and _PORT) are theirs, and so are OpenTelemetry's: the metrics
@@ -352,7 +352,7 @@ func (g *gate) adminOnly(h http.Handler) http.Handler {
 		if r.Method == http.MethodGet && r.URL.Path == "/" && g.auth != nil {
 			ret := r.URL.Path
 			if q := ret + "?" + r.URL.RawQuery; r.URL.RawQuery != "" && returnRE.MatchString(q) {
-				ret = q // the page's own query (?q=low, ?kind=pr) survives the sign-in
+				ret = q // the page's own query (?q=low) survives the sign-in
 			}
 			http.Redirect(w, r, "/auth/login?return="+url.QueryEscape(ret), http.StatusFound)
 			return

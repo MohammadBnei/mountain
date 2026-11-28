@@ -142,7 +142,7 @@ func TestTopicList(t *testing.T) {
 	}
 }
 
-// A post's about carries the PR thread's id when the feed holds that thread, so the page can link to it.
+// A post's about carries the PR thread's id when the feed holds that thread, so a reader can link to it.
 func TestAboutRefs(t *testing.T) {
 	post := laptopRaw(10, "s1", 3, "x", map[string]any{"about": about{{"repo": "acme/demo-a", "number": 7}, {"repo": "acme/demo-b", "number": 1}}})
 	th := fold(t, 10, prOpened(t, "demo-a", 7, 1), post)

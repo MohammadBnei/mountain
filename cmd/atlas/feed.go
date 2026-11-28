@@ -13,7 +13,7 @@ package main
 // Start: Subscribe registers the subscription (a new one begins at the head), Replay streams everything logged up to
 // the head, then the live stream follows, each event acked after it is stored. Ingest is idempotent on (source, id),
 // so the overlap of the two, a redelivery and a second Replay after a gap change nothing. There is no stream
-// (SSE or socket) yet: the page polls /api/feed.
+// (SSE or socket) yet: the game's strategy view polls /api/feed.
 
 import (
 	"context"
@@ -264,7 +264,7 @@ func (w *feedWire) Close() error { return w.s.Close() }
 // as a thread's entry. In the list an entry's text is cut to 400 characters with has_more set; the thread has it whole.
 // State is open or closed. Entries are {time, actor, text, quoted, by} (by: a login from the event, outside text too): a quoted entry or title holds text from
 // outside (a PR's title, branch, comment or review, an agent's session title, a card's subject, an alert's words),
-// and the page shows it as a quote. by is a login from the event, outside text too. Links are {kind, ref, quoted, title,
+// and a reader shows it as a quote. by is a login from the event, outside text too. Links are {kind, ref, quoted, title,
 // title_quoted} (title: of the thread ref names, if held): "previous" and "generator" (alerts), "revision" (deploys),
 // "run" (a PR's CI run, a URL), "deploy" (a PR to the rollout of its merge commit, ref a thread id) and "pull_request"
 // (that rollout back to the PR; only a revision new in the sync counts). A session thread has no link to its PR: no

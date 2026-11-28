@@ -72,6 +72,9 @@ func TestStaticVersioned(t *testing.T) {
 			t.Errorf("CSP lacks the served inline script hash %s", hash)
 		}
 	}
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "connect-src 'self' wss://mountain.bnei.dev;") {
+		t.Errorf("the map connects beyond atlas: %q", csp)
+	}
 	rec = get(prefix + "js/main.js")
 	if rec.Code != 200 || rec.Body.String() != "export {}" || rec.Header().Get("Cache-Control") != "private, max-age=31536000, immutable" {
 		t.Fatalf("versioned asset: got %d %q %q", rec.Code, rec.Header().Get("Cache-Control"), rec.Body.String())

@@ -29,7 +29,7 @@ const (
 )
 
 // Entry is one line of a thread. Quoted is true for any text that came from an event's free text (alert
-// annotations): the page shows it as a quote and an agent must not act on it. By is who did or wrote it, a login from
+// annotations): a reader shows it as a quote and an agent must not act on it. By is who did or wrote it, a login from
 // the event: text from outside as well, whatever Quoted says of Text ("" when the event names nobody).
 type Entry struct {
 	Time   time.Time `json:"time"`
@@ -76,7 +76,7 @@ type Link struct {
 	TitleQuoted bool   `json:"title_quoted,omitempty"`
 }
 
-// Thread is what the page shows. TitleQuoted is true when the title came from an event's free text (an alert's name).
+// Thread is what a reader shows. TitleQuoted is true when the title came from an event's free text (an alert's name).
 type Thread struct {
 	ID             string    `json:"id"`
 	Kind           string    `json:"kind"`
