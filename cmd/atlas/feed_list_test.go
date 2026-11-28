@@ -64,3 +64,27 @@ func TestFeedAge(t *testing.T) {
 		t.Errorf("empty: %+v", g)
 	}
 }
+
+// TestFeedNoPage: the feed has no page of its own (the game's strategy view shows it), only its API; off, the API is
+// the same 404 to an admin and 403 to anyone else as any unknown path.
+func TestFeedNoPage(t *testing.T) {
+	a, admin := feedOn(t)
+	for _, path := range []string{"/feed", "/feed/pr-0011223344556677", "/feed.html", "/js/feed.js"} {
+		if r := a.serveReq("GET", path, []*http.Cookie{admin}); r.StatusCode != http.StatusNotFound {
+			t.Errorf("on, %s: %d", path, r.StatusCode)
+		}
+	}
+	if r := a.serveReq("GET", "/api/feed", []*http.Cookie{admin}); r.StatusCode != http.StatusOK {
+		t.Errorf("on, /api/feed: %d", r.StatusCode)
+	}
+	off, p := withAuth(t)
+	offAdmin := adminCookie(t, off, p)
+	for _, path := range []string{"/api/feed", "/api/feed/pr-0011223344556677"} {
+		if r := off.serveReq("GET", path, []*http.Cookie{offAdmin}); r.StatusCode != http.StatusNotFound {
+			t.Errorf("off, admin %s: %d", path, r.StatusCode)
+		}
+		if r := off.serveReq("GET", path, nil); r.StatusCode != http.StatusForbidden {
+			t.Errorf("off, anonymous %s: %d", path, r.StatusCode)
+		}
+	}
+}

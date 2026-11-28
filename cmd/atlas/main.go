@@ -309,11 +309,7 @@ func routeTable(a *App, www fs.FS) []route {
 		{"POST " + telemetryv1connect.TelemetryServiceWatchProcedure, false, false, tel},
 		{"GET /api/feed", false, false, http.HandlerFunc(a.serveFeed)},
 		{"GET /api/feed/{id}", false, false, http.HandlerFunc(a.serveFeedThread)},
-		{"GET /", false, false, static(www, a.Opts.Dev, a.Feed != nil)},
-	}
-	if a.Feed != nil {
-		page := feedPage(www, a.Opts.Dev)
-		table = append(table, route{feedRoute, false, false, page}, route{feedThreadRoute, false, false, page})
+		{"GET /", false, false, static(www, a.Opts.Dev)},
 	}
 	return table
 }
@@ -353,8 +349,7 @@ func (g *gate) adminOnly(h http.Handler) http.Handler {
 		// Only an admin ever holds a session (a non-admin's callback ends on a refusal page, not here), so the
 		// sign-in cannot loop; a town-era cookie, one without an id or a signed-out one is not a session and signs in
 		// again.
-		page := r.URL.Path == "/" || ((r.Pattern == feedRoute || r.Pattern == feedThreadRoute) && returnRE.MatchString(r.URL.Path))
-		if r.Method == http.MethodGet && page && g.auth != nil {
+		if r.Method == http.MethodGet && r.URL.Path == "/" && g.auth != nil {
 			ret := r.URL.Path
 			if q := ret + "?" + r.URL.RawQuery; r.URL.RawQuery != "" && returnRE.MatchString(q) {
 				ret = q // the page's own query (?q=low, ?kind=pr) survives the sign-in
@@ -368,15 +363,14 @@ func (g *gate) adminOnly(h http.Handler) http.Handler {
 
 var inlineScript = regexp.MustCompile(`(?s)<script(?: type="importmap")?>(.*?)</script>`)
 
-// csp hashes every inline <script> of the page (the importmap), so a stale hash fails in the browser. connectTo are
-// the origins this page may connect to besides its own.
-func csp(html []byte, dev bool, connectTo ...string) string {
+// csp hashes every inline <script> of the page (the importmap), so a stale hash fails in the browser.
+func csp(html []byte, dev bool) string {
 	src := "'self'"
 	for _, m := range inlineScript.FindAllSubmatch(html, -1) {
 		h := sha256.Sum256(m[1])
 		src += " 'sha256-" + base64.StdEncoding.EncodeToString(h[:]) + "'"
 	}
-	connect := strings.Join(append([]string{"'self' wss://mountain.bnei.dev"}, connectTo...), " ")
+	connect := "'self' wss://mountain.bnei.dev"
 	if dev {
 		connect += " ws://127.0.0.1:*"
 	}
@@ -403,8 +397,7 @@ func buildID(www fs.FS) string {
 // URL), so a returning browser never mixes module versions across a deploy; / itself is no-cache. /v/ is private:
 // the site sits behind a sign-in, and a shared cache would hand an admin's copy to anyone holding the URL. Another
 // build's /v/<id>/ is a no-store 404, which main.js answers with one reload onto the current index.
-// feedOn keeps the map's entry to the feed (feed_page.go); the feed's own document is never served as a file.
-func static(www fs.FS, dev, feedOn bool) http.Handler {
+func static(www fs.FS, dev bool) http.Handler {
 	files := http.FileServerFS(www)
 	etags := map[string]string{}
 	_ = fs.WalkDir(www, ".", func(p string, d fs.DirEntry, err error) error {
@@ -418,10 +411,6 @@ func static(www fs.FS, dev, feedOn bool) http.Handler {
 	})
 	prefix := "/v/" + buildID(www) + "/"
 	index, indexTag := document(www, "index.html")
-	if !feedOn {
-		index = bytes.Replace(index, []byte(feedEntry), nil, 1)
-		indexTag = htmlTag(index)
-	}
 	indexCSP := csp(index, dev)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -447,10 +436,6 @@ func static(www fs.FS, dev, feedOn bool) http.Handler {
 			h.Set("ETag", indexTag)
 			h.Set("Content-Security-Policy", indexCSP)
 			http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(index))
-			return
-		}
-		if p == "/feed.html" { // a page, not a file: /feed, while the feed is on
-			http.NotFound(w, r)
 			return
 		}
 		if strings.HasSuffix(p, "/") { // no directory listings: the page names every file it needs
@@ -510,4 +495,13 @@ func logWriter(args []string) io.Writer {
 		return os.Stderr
 	}
 	return os.Stdout
+}
+
+// document is one of www's pages as served: every `"./` in it is an asset URL (src, href, importmap), pointed at
+// /v/<build>/; keep it that way.
+func document(www fs.FS, name string) (html []byte, etag string) {
+	html, _ = fs.ReadFile(www, name)
+	html = bytes.ReplaceAll(html, []byte(`"./`), []byte(`"/v/`+buildID(www)+`/`))
+	s := sha256.Sum256(html)
+	return html, `"` + base64.RawURLEncoding.EncodeToString(s[:12]) + `"`
 }
