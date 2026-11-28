@@ -45,9 +45,11 @@ type Machine struct {
 	issuer, aud, sub string
 }
 
-// machineRoutes are the routes the machine principal may read: the town's, and the telemetry faces.
+// machineRoutes are the routes the machine principal may read: the town's, the telemetry faces, and the feed's reads
+// (the game's owner page shows the feed through its own owner-only forward).
 var machineRoutes = []string{"GET /api/graph", "GET /ws",
-	"GET " + telemetryv1connect.TelemetryServiceReadProcedure, "POST " + telemetryv1connect.TelemetryServiceWatchProcedure}
+	"GET " + telemetryv1connect.TelemetryServiceReadProcedure, "POST " + telemetryv1connect.TelemetryServiceWatchProcedure,
+	"GET /api/feed", "GET /api/feed/{id}"}
 
 // machineFrom is the machine principal from its configuration (config.go): all four set, or none (nil, nil).
 func machineFrom(e machineEnv) (*Machine, error) {
@@ -230,7 +232,7 @@ func (g *gate) bearerFirst(pattern string, h, next http.Handler) http.Handler {
 		case g.machine == nil:
 			unauthorized(w, "no machine principal is configured")
 		case !allowed:
-			unauthorized(w, "the machine principal reads the town's and the telemetry routes only")
+			unauthorized(w, "the machine principal reads the town's, the telemetry and the feed routes only")
 		default:
 			exp, err := g.machine.verify(tok, time.Now())
 			if err != nil {

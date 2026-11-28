@@ -187,8 +187,8 @@ func TestMachineVerify(t *testing.T) {
 	}
 }
 
-// TestMachineRoutes: a request with Authorization is judged by it alone. The machine principal reads the town's two
-// routes and is refused on every other gated route; a bad token is a 401 everywhere, an admin's cookie beside it
+// TestMachineRoutes: a request with Authorization is judged by it alone. The machine principal reads the town's, the
+// telemetry and the feed's routes and is refused on every other gated route; a bad token is a 401 everywhere, an admin's cookie beside it
 // changes nothing; with the machine path off, a bearer is refused.
 func TestMachineRoutes(t *testing.T) {
 	a, p := withAuth(t)
@@ -217,6 +217,11 @@ func TestMachineRoutes(t *testing.T) {
 		case "GET /ws":
 			seen++ // a plain GET isn't an upgrade: past the gate, the hub answers it (TestMachineSocket dials it)
 			if r.StatusCode == http.StatusUnauthorized || r.StatusCode == http.StatusForbidden {
+				t.Errorf("machine %s: %d", rt.pattern, r.StatusCode)
+			}
+		case "GET /api/feed", "GET /api/feed/{id}":
+			seen++ // past the gate: the feed answers (404 here, where it is off)
+			if r.StatusCode == http.StatusUnauthorized || r.StatusCode == http.StatusForbidden || r.StatusCode == http.StatusFound {
 				t.Errorf("machine %s: %d", rt.pattern, r.StatusCode)
 			}
 		case "GET " + telemetryv1connect.TelemetryServiceReadProcedure, "POST " + telemetryv1connect.TelemetryServiceWatchProcedure:
@@ -253,8 +258,8 @@ func TestMachineRoutes(t *testing.T) {
 			t.Errorf("machine %s %s: %d, want 401", m[0], m[1], r.StatusCode)
 		}
 	}
-	if seen != len(machineRoutes) || len(machineRoutes) != 4 {
-		t.Errorf("the machine's routes changed: %d of %d seen, want 4 (a new machine route is a new reach for the game's token: add it here on purpose)", seen, len(machineRoutes))
+	if seen != len(machineRoutes) || len(machineRoutes) != 6 {
+		t.Errorf("the machine's routes changed: %d of %d seen, want 6 (a new machine route is a new reach for the game's token: add it here on purpose)", seen, len(machineRoutes))
 	}
 	if r := a.serveReq("GET", "/api/graph?access_token="+strings.TrimPrefix(tok, "Bearer "), nil); r.StatusCode != http.StatusForbidden {
 		t.Errorf("a token in the query: %d, want the cookie path's 403", r.StatusCode)
