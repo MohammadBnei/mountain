@@ -425,7 +425,7 @@ function aboutChip(a) {
 
 function marks(e, t) {
   return [
-    asks(e) ? chip('asks you', 'hot') : null,
+    asks(e) && !e.needs_list?.length ? sr('asks you') : null,
     e.correction ? mark('correction', 'fix', t, e.corrects) : null,
     e.corrected_by ? mark('corrected', 'fix struck', t, e.corrected_by) : null,
     ...(e.about ?? []).slice(0, 10).map(aboutChip)
@@ -436,11 +436,14 @@ function marks(e, t) {
 function asked(e) {
   const list = Array.isArray(e.needs_list) ? e.needs_list.slice(0, 20) : [];
   return list.length
-    ? el(
-        'ul',
-        { class: 'asked' },
-        list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300)))
-      )
+    ? [
+        el('p', { class: 'asklabel' }, 'Asks you'),
+        el(
+          'ul',
+          { class: 'asked' },
+          list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300)))
+        )
+      ]
     : null;
 }
 
@@ -491,8 +494,8 @@ function talk(t) {
     { class: 'talk' },
     k.replies
       ? el(
-          'p',
-          { class: 'tsum' },
+          'a',
+          { class: 'tsum', href: `/feed/${encodeURIComponent(t.id)}` },
           `Show ${k.replies} ${k.replies === 1 ? one : many} from ${plural(k.sessions, 'session')}`
         )
       : null,
@@ -595,7 +598,7 @@ function post(t) {
       head(
         s,
         open,
-        [t.needs_owner && !asks(p.e) ? chip('needs you', 'hot') : null, ...marks(p.e, t)],
+        [t.needs_owner && !asks(p.e) ? sr('needs you') : null, ...marks(p.e, t)],
         t.title_quoted || s.who === 'session' || t.talk ? outsideMark() : null
       ),
       asked(p.e),
@@ -845,7 +848,8 @@ function drawThread(v, t) {
   v.t = t;
   v.drawn = true;
   v.name = `${t.needs_owner ? '(!) ' : ''}${titleOf(t).slice(0, 80)}`;
-  const isSession = t.kind !== 'topic' && ps.some(p => p.e.markdown),
+  const slim = t.kind === 'topic',
+    isSession = !slim && ps.some(p => p.e.markdown),
     s = speaker({ actor: 'system', markdown: isSession }, t),
     title = titleOf(t),
     long = title.length > 160;
@@ -877,28 +881,31 @@ function drawThread(v, t) {
   v.el.replaceChildren(
     el(
       'article',
-      { class: 'main', 'aria-label': `${kindWord(t.kind)} thread` },
-      el(
-        'div',
-        { class: 'mainhead' },
-        avatar(s),
-        el(
-          'div',
-          {},
-          el('h2', { class: 'name', dir: 'auto' }, s.name.slice(0, 80)),
-          el('span', { class: 'handle' }, `@${s.handle}`)
-        ),
-        el(
-          'span',
-          { class: 'tags' },
-          t.needs_owner ? chip('needs you', 'hot') : null,
-          chip(t.state === 'open' ? 'open' : 'closed')
-        )
-      ),
+      { class: slim ? 'main slim' : 'main', 'aria-label': `${kindWord(t.kind)} thread` },
+      slim
+        ? null
+        : el(
+            'div',
+            { class: 'mainhead' },
+            avatar(s),
+            el(
+              'div',
+              {},
+              el('h2', { class: 'name', dir: 'auto' }, s.name.slice(0, 80)),
+              el('span', { class: 'handle' }, `@${s.handle}`)
+            ),
+            el(
+              'span',
+              { class: 'tags' },
+              t.needs_owner ? sr('needs you') : null,
+              chip(t.state === 'open' ? 'open' : 'closed')
+            )
+          ),
       isSession ? null : main,
       el(
         'p',
         { class: 'abs' },
+        slim ? `${t.state === 'open' ? 'open' : 'closed'} · ` : null,
         Number.isNaN(opened.getTime())
           ? 'opened ?'
           : el(
@@ -906,7 +913,7 @@ function drawThread(v, t) {
               { datetime: opened.toISOString() },
               `${opened.toLocaleTimeString(undefined, { timeStyle: 'short' })} · ${opened.toLocaleDateString(undefined, { dateStyle: 'medium' })}`
             ),
-        ` · ${kindWord(t.kind)}`
+        slim ? '' : ` · ${kindWord(t.kind)}`
       ),
       links.length ? el('ul', { class: 'links', role: 'list', 'aria-label': 'Links' }, links) : null
     ),
@@ -971,7 +978,7 @@ function frame() {
     if (here[a.dataset.dest]) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  $('title').textContent = cur.id ? 'Post' : 'Feed';
+  $('title').textContent = cur.id ? (cur.id.startsWith('topic-') ? 'Topic' : 'Post') : 'Feed';
   $('back').hidden = !cur.id;
   counts(true);
 }
