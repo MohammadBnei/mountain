@@ -15,15 +15,6 @@ func topicOf(th []Thread) (Thread, bool) {
 	return Thread{}, false
 }
 
-func byID(th []Thread, id string) Thread {
-	for _, t := range th {
-		if t.ID == id {
-			return t
-		}
-	}
-	return Thread{}
-}
-
 // A talk: a root, replies from two more sessions (one a reply to a reply), an orphan and a plain post that is not in it.
 func TestTopicChain(t *testing.T) {
 	root := laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "who owns the marker"})
