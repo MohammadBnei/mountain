@@ -59,7 +59,9 @@ type Event struct {
 	Branch      string    // laptop: the session's branch
 	PostID      string    // laptop: the post's id, and the post it corrects
 	Corrects    string
-	NeedsSet    bool // laptop: the post has a needs_you field; NeedsList is its items, none when it clears
+	ReplyTo     string // laptop: the post this one answers
+	Topic       string // laptop: opens a talk
+	NeedsSet    bool   // laptop: the post has a needs_you field; NeedsList is its items, none when it clears
 	NeedsList   []string
 	About       []Claim // laptop: the PRs the post is about
 	PRState     string  // forge: the PR's state in the payload, open or closed, "" when it has none
@@ -70,7 +72,7 @@ type Event struct {
 func (e Event) size() int {
 	n := int(unsafe.Sizeof(e)) + (cap(e.Revisions)+cap(e.PrevRevisions))*int(unsafe.Sizeof("")) + seenCost + len(e.Source) + len(e.ID)
 	for _, s := range []string{e.Type, e.Key, e.StartsAt, e.Name, e.Summary, e.Description, e.URL, e.Status, e.Previous,
-		e.Repo, e.Title, e.Login, e.Text, e.Head, e.Merge, e.Session, e.Kind, e.Definition, e.Option, e.Branch, e.PostID, e.Corrects} {
+		e.Repo, e.Title, e.Login, e.Text, e.Head, e.Merge, e.Session, e.Kind, e.Definition, e.Option, e.Branch, e.PostID, e.Corrects, e.ReplyTo, e.Topic} {
 		n += len(s)
 	}
 	for _, r := range append(slices.Clone(e.Revisions), e.PrevRevisions...) {

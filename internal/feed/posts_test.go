@@ -342,19 +342,14 @@ func TestListPreview(t *testing.T) {
 			}
 		}
 	}
-	// a needs_list: the first three items of 120 characters, and how many there are
+	// a needs_list: the whole of it, on the asking post
 	g := New(1000, 1<<24)
 	items := []string{strings.Repeat("é", 300), "two", "three", "four", "five"}
 	g.Ingest(sessPost(1, 1, 0, "ask", map[string]any{"needs_you": items}))
 	g.now = func() time.Time { return at(5) }
 	pg, _, _ := g.List(5, "")
-	e := pg[0].Entries[0]
-	if len(e.NeedsList) != listNeeds || e.NeedsCount != 5 || len([]rune(e.NeedsList[0])) != listNeedRunes || e.NeedsList[2] != "three" {
-		t.Errorf("%d items of %d, count %d", len(e.NeedsList), len([]rune(e.NeedsList[0])), e.NeedsCount)
-	}
-	whole, _ := g.Get(pg[0].ID)
-	if w := whole.Entries[0]; len(w.NeedsList) != 5 || len([]rune(w.NeedsList[0])) != needRunes+1 || w.NeedsCount != 0 {
-		t.Errorf("the thread's list is cut: %+v", w)
+	if e := pg[0].Entries[0]; len(e.NeedsList) != 5 || len([]rune(e.NeedsList[0])) != needRunes+1 || e.NeedsList[2] != "three" {
+		t.Errorf("the list answer's needs_list: %+v", e.NeedsList)
 	}
 	// 200 threads of the longest post stay small
 	h := New(1000, 1<<24)
@@ -364,7 +359,7 @@ func TestListPreview(t *testing.T) {
 	h.now = func() time.Time { return at(5) }
 	all, _, _ := h.List(200, "")
 	b, _ := json.Marshal(map[string]any{"threads": all})
-	if len(all) != 200 || len(b) > 300<<10 {
+	if len(all) != 200 || len(b) > 400<<10 {
 		t.Errorf("%d threads, %d bytes", len(all), len(b))
 	}
 }
@@ -378,7 +373,7 @@ func TestClaimsStaySmall(t *testing.T) {
 		keys = append(keys, c)
 		pr.threads[prKey{c.Repo, c.N}] = &Thread{ID: fmt.Sprintf("pr-%d", i), Kind: KindPR}
 	}
-	lp := newLaptops()
+	lp := newLaptops(nil)
 	th := &Thread{ID: "laptop-x"}
 	text := strings.Repeat("é", 1000)
 	const posts = 20000

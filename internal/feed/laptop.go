@@ -21,27 +21,30 @@ import (
 //	about          a list of {repo "<owner>/<name>", number}
 //	needs_you      absent, or a list of strings; an empty list clears an earlier one; null is not a value
 //	corrects       a UUID: the post_id of an earlier post of the same session
+//	reply_to       a UUID: the post_id of the post this one answers (any session)
+//	topic          one line, 1 to 120 characters, opens a talk; not with reply_to
 //
 // The source is LaptopSource, and the time of a post is the event's time.
 const (
 	laptopType   = "laptop.post.created"
 	LaptopSource = "ingest/laptop"
 	KindLaptop   = "laptop"
+	KindTopic    = "topic"
 
 	// LaptopClose: a laptop thread counts as closed this long after its last post (no event ends a session).
 	LaptopClose = 24 * time.Hour
 	// NeedsLife: a needs_you list stands this long after its post, unless a newer post replaces or clears it.
 	NeedsLife = 7 * 24 * time.Hour
 
-	maxPostRunes  = 2000 // a post is kept to this many runes
-	maxAbout      = 10   // PRs per post
-	maxPRClaims   = 50   // claims per PR thread, the oldest dropped
-	claimRunes    = 280
-	maxNeeds      = 20  // items in a needs_you list
-	needRunes     = 200 // each
-	listRunes     = 400 // an entry's text in the list answer (the thread has it whole)
-	listNeeds     = 3   // items of a needs_list in the list answer, and
-	listNeedRunes = 120 // the characters of each
+	maxPostRunes = 4000 // a post is kept to this many runes
+	maxAbout     = 10   // PRs per post
+	maxPRClaims  = 50   // claims per PR thread, the oldest dropped
+	claimRunes   = 280
+	maxNeeds     = 20  // items in a needs_you list
+	needRunes    = 200 // each
+	listRunes    = 400 // an entry's text in the list answer (the thread has it whole)
+	topicRunes   = 120 // a topic's words
+	talkLast     = 2   // replies a talk card shows
 )
 
 // Claim is a PR a post is about: Repo is "<owner>/<repo>" as a forge subject names it.
@@ -82,15 +85,23 @@ func parseLaptop(e Event, r Raw) (Event, bool) {
 		} `json:"about"`
 		NeedsYou json.RawMessage `json:"needs_you"`
 		Corrects string          `json:"corrects"`
+		ReplyTo  string          `json:"reply_to"`
+		Topic    string          `json:"topic"`
 	}
 	if r.Source != LaptopSource || json.Unmarshal(r.Data, &d) != nil || !uuid(d.Session) || !uuid(d.PostID) ||
-		(d.Corrects != "" && !uuid(d.Corrects)) {
+		(d.Corrects != "" && !uuid(d.Corrects)) || (d.ReplyTo != "" && !uuid(d.ReplyTo)) {
 		return e, false
 	}
 	e.Key = line(d.Session, 128)
 	e.Repo, e.Branch, e.Title = line(d.Repo, 100), line(d.Branch, 100), line(d.SessionLabel, 120)
 	e.PostID, e.Corrects = line(d.PostID, 128), line(d.Corrects, 128)
 	e.Text = clean(d.Text, maxPostRunes)
+	if d.ReplyTo != d.PostID { // a post cannot answer itself
+		e.ReplyTo = d.ReplyTo
+	}
+	if e.ReplyTo == "" { // a topic opens a talk: a reply joins one
+		e.Topic = line(d.Topic, topicRunes)
+	}
 	for _, a := range d.About[:min(len(d.About), 4*maxAbout)] {
 		repo := a.Repo
 		if o, n, ok := strings.Cut(repo, "/"); ok && name(o) && name(n) && a.Number > 0 && len(e.About) < maxAbout {
@@ -130,14 +141,51 @@ type pending struct {
 	t *Thread
 }
 
+// place is where a post sits: entry idx of t's own entries, and the topic whose chain it belongs to ("" for none).
+type place struct {
+	t     *Thread
+	idx   int
+	topic string
+}
+
 type laptops struct {
 	threads map[string]*Thread
 	pend    []pending
+	first   map[string]int64 // post_id -> the lowest seq that carries it: the one a reply finds
+	by      map[string]place
+	topics  []*Thread
+	members map[string][]place // a topic thread -> its posts, in fold order
 }
 
-func newLaptops() *laptops { return &laptops{threads: map[string]*Thread{}} }
+func newLaptops(evs []Event) *laptops {
+	l := &laptops{threads: map[string]*Thread{}, first: map[string]int64{}, by: map[string]place{}, members: map[string][]place{}}
+	for _, e := range evs {
+		if e.Type == laptopType {
+			if s, ok := l.first[e.PostID]; !ok || e.Seq < s {
+				l.first[e.PostID] = e.Seq
+			}
+		}
+	}
+	return l
+}
+
+// authorOf is a session's name for a post: its own label, else repo@branch, else its id's start.
+func authorOf(e Event) string {
+	switch {
+	case e.Title != "":
+		return e.Title
+	case e.Repo != "" && e.Branch != "":
+		return e.Repo + "@" + e.Branch
+	case e.Repo != "" || e.Branch != "":
+		return e.Repo + e.Branch
+	}
+	return "Session " + string([]rune(e.Key)[:8])
+}
 
 // apply folds one post: an entry of its own, quoted, in the session's thread. The thread's state is the clock's (finish).
+// A reply also finds its parent (first by seq; a parent folds first, as posts fold by time and seq): the reply names
+// it, joins its talk, and, when the parent is a plain post of another session, shows under it there too, a copy that
+// changes nothing of that thread. A parent not found leaves the reply flat.
 func (l *laptops) apply(e Event, out *[]*Thread) {
 	t := l.threads[e.Key]
 	if t == nil {
@@ -145,29 +193,65 @@ func (l *laptops) apply(e Event, out *[]*Thread) {
 		l.threads[e.Key] = t
 		*out = append(*out, t)
 	}
+	name := authorOf(e)
 	switch {
-	case e.Title != "":
-		t.Title = "Laptop: " + e.Title
-	case e.Repo != "" && e.Branch != "":
-		t.Title = "Laptop: " + e.Repo + "@" + e.Branch
-	case e.Repo != "" || e.Branch != "":
-		t.Title = "Laptop: " + e.Repo + e.Branch
+	case e.Title == "" && e.Repo == "" && e.Branch == "":
+		t.Title = name
 	default:
-		t.Title = "Session " + string([]rune(e.Key)[:8])
+		t.Title = "Laptop: " + name
 	}
-	t.Entries = append(t.Entries, Entry{Time: e.Time, Actor: "session", Text: e.Text, Quoted: true, Markdown: true, PostID: e.PostID, Corrects: e.Corrects, seq: e.Seq})
+	ent := Entry{Time: e.Time, Actor: "session", Text: e.Text, Quoted: true, Markdown: true, PostID: e.PostID, Corrects: e.Corrects, Session: e.Key, SessionLabel: name, ReplyTo: e.ReplyTo, seq: e.Seq}
+	here := place{t, len(t.Entries), ""}
+	if p, ok := l.by[e.ReplyTo]; ok && e.ReplyTo != "" {
+		ent.ReplyToLabel = p.t.Entries[p.idx].SessionLabel
+		here.topic = p.topic
+		if p.topic == "" && p.t != t {
+			cp := ent
+			cp.Corrects, cp.Thread = "", t.ID
+			p.t.Entries = append(p.t.Entries, cp)
+		}
+	}
+	if e.Topic != "" {
+		top := &Thread{ID: threadID(KindTopic, e.PostID), Kind: KindTopic, State: StateOpen, OpenedAt: e.Time, Title: "Topic: " + e.Topic, TitleQuoted: true}
+		l.topics = append(l.topics, top)
+		here.topic = top.ID
+	}
+	ent.talk = here.topic != ""
+	t.Entries = append(t.Entries, ent)
+	if s, ok := l.first[e.PostID]; ok && s == e.Seq && e.PostID != "" {
+		l.by[e.PostID] = here
+	}
+	if here.topic != "" {
+		l.members[here.topic] = append(l.members[here.topic], here)
+	}
 	t.LastActivityAt = e.Time
 	if e.NeedsSet && (t.post == nil || e.Seq > t.post.seq) { // the latest by seq, whatever order the times put them in
-		t.post = &post{e.Time, e.Seq, len(t.Entries) - 1, e.NeedsList}
+		t.post = &post{e.Time, e.Seq, here.idx, e.NeedsList}
 	}
 	if len(e.About) > 0 {
 		l.pend = append(l.pend, pending{e, t})
 	}
 }
 
+// addTopics adds the talks as threads, after every session thread: a talk is a view of posts that stay in their
+// sessions (finish fills it).
+func (l *laptops) addTopics(out *[]*Thread) { *out = append(*out, l.topics...) }
+
 // finish sets what the clock decides. The thread closes 24 h after its last post (the timeline's end), but a
 // standing needs_you keeps needs_owner for NeedsLife after its post whatever the thread's state.
 func (l *laptops) finish(t *Thread, now time.Time) {
+	if t.Kind == KindTopic { // a talk: copies of its posts as their sessions finished them, closed 24 h after the last
+		for _, m := range l.members[t.ID] {
+			e := m.t.Entries[m.idx]
+			t.Entries = append(t.Entries, e)
+			t.LastActivityAt = e.Time
+		}
+		t.State = StateClosed
+		if now.Sub(t.LastActivityAt) < LaptopClose {
+			t.State = StateOpen
+		}
+		return
+	}
 	if t.Kind != KindLaptop {
 		return
 	}
@@ -221,7 +305,7 @@ func (l *laptops) claims(pr *prs) {
 					cut += "…"
 				}
 			}
-			kept[t] = append(kept[t], Entry{Time: p.e.Time, Actor: "session", Text: cut, Quoted: true, Claim: true, Thread: p.t.ID, PostID: p.e.PostID, SessionLabel: clean(p.e.Title, 80), seq: p.e.Seq})
+			kept[t] = append(kept[t], Entry{Time: p.e.Time, Actor: "session", Text: cut, Quoted: true, Claim: true, Thread: p.t.ID, PostID: p.e.PostID, SessionLabel: clean(p.e.Title, 80), Session: p.e.Key, seq: p.e.Seq})
 		}
 	}
 	for t, cl := range kept {

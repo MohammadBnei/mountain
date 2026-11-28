@@ -1,0 +1,151 @@
+package feed
+
+import (
+	"testing"
+	"time"
+)
+
+func topicOf(th []Thread) (Thread, bool) {
+	for _, t := range th {
+		if t.Kind == KindTopic {
+			return t, true
+		}
+	}
+	return Thread{}, false
+}
+
+func byID(th []Thread, id string) Thread {
+	for _, t := range th {
+		if t.ID == id {
+			return t
+		}
+	}
+	return Thread{}
+}
+
+// A talk: a root, replies from two more sessions (one a reply to a reply), an orphan and a plain post that is not in it.
+func TestTopicChain(t *testing.T) {
+	root := laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "who owns the marker"})
+	r2 := laptopRaw(2, "s2", 1, "from two", map[string]any{"reply_to": pid(1)})
+	r3 := laptopRaw(3, "s3", 2, "from three", map[string]any{"reply_to": pid(2), "needs_you": []string{"decide"}})
+	orphan := laptopRaw(4, "s4", 3, "orphan", map[string]any{"reply_to": pid(99)})
+	plain := laptopRaw(5, "s1", 4, "plain", nil)
+	th := fold(t, 10, root, r2, r3, orphan, plain)
+	top, ok := topicOf(th)
+	if !ok || top.ID != threadID(KindTopic, pid(1)) || top.Title != "Topic: who owns the marker" || !top.TitleQuoted {
+		t.Fatalf("topic %+v", top)
+	}
+	if len(top.Entries) != 3 || top.Entries[1].ReplyTo != pid(1) || top.Entries[2].ReplyTo != pid(2) || top.Entries[1].ReplyToLabel != "demo@work" || top.Entries[2].Session == top.Entries[1].Session {
+		t.Errorf("entries %+v", top.Entries)
+	}
+	if top.NeedsOwner || top.State != StateOpen || top.OpenedAt != at(0) || top.LastActivityAt != at(2) {
+		t.Errorf("state %+v", top)
+	}
+	for _, l := range byKind(th, KindLaptop) {
+		for _, e := range l.Entries {
+			if e.PostID == pid(4) && (e.ReplyTo != pid(99) || e.ReplyToLabel != "") {
+				t.Errorf("orphan %+v", e)
+			}
+		}
+	}
+	if len(top.Entries) != 3 {
+		t.Errorf("orphan or plain joined")
+	}
+	if n := len(byKind(th, KindLaptop)); n != 4 {
+		t.Errorf("%d session threads", n)
+	}
+	// needs stays per session: s3's thread asks, the talk does not
+	var asks int
+	for _, l := range byKind(th, KindLaptop) {
+		if l.NeedsOwner {
+			asks++
+		}
+	}
+	if asks != 1 {
+		t.Errorf("%d threads need the owner", asks)
+	}
+	if !top.Entries[2].AsksOwner || len(top.Entries[2].NeedsList) != 1 {
+		t.Errorf("the ask is not copied: %+v", top.Entries[2])
+	}
+}
+
+func TestTopicClosesAt24h(t *testing.T) {
+	root := laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "x"})
+	reply := laptopRaw(2, "s2", 60, "late", map[string]any{"reply_to": pid(1)})
+	if top, _ := topicOf(fold(t, 60+23*60, root, reply)); top.State != StateOpen {
+		t.Errorf("state at 23 h: %s", top.State)
+	}
+	if top, _ := topicOf(fold(t, 60+25*60, root, reply)); top.State != StateClosed {
+		t.Errorf("state at 25 h: %s", top.State)
+	}
+}
+
+// The first post by seq is the one a reply finds; a copy of the id from another session is ignored.
+func TestTopicFirstBySeq(t *testing.T) {
+	root := laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "x", "session_label": "one"})
+	dup := laptopRaw(2, "s2", 1, "same id", map[string]any{"post_id": pid(1), "session_label": "two"})
+	reply := laptopRaw(3, "s3", 2, "reply", map[string]any{"reply_to": pid(1)})
+	top, _ := topicOf(fold(t, 10, root, dup, reply))
+	if len(top.Entries) != 2 || top.Entries[1].ReplyToLabel != "one" {
+		t.Errorf("%+v", top.Entries)
+	}
+}
+
+// A reply to a plain post shows under it in its session's thread, and changes nothing of that thread.
+func TestReplyToPlainPost(t *testing.T) {
+	plain := laptopRaw(1, "s1", 0, "plain", nil)
+	reply := laptopRaw(2, "s2", 5, "answer", map[string]any{"reply_to": pid(1)})
+	base := lap(t, 10, plain)
+	var home Thread
+	for _, l := range byKind(fold(t, 10, plain, reply), KindLaptop) {
+		if l.ID == base.ID {
+			home = l
+		}
+	}
+	if len(home.Entries) != 2 || home.Entries[1].ReplyTo != pid(1) || home.Entries[1].Thread == "" || home.Entries[1].ReplyToLabel == "" {
+		t.Fatalf("no nested reply: %+v", home.Entries)
+	}
+	if home.Title != base.Title || home.State != base.State || home.LastActivityAt != base.LastActivityAt || home.NeedsOwner != base.NeedsOwner {
+		t.Errorf("the thread changed: %+v vs %+v", home, base)
+	}
+	if _, ok := topicOf(fold(t, 10, plain, reply)); ok {
+		t.Error("a talk without a topic")
+	}
+}
+
+// The corrected flag of a reply is copied into the talk; a topic with a reply_to is no topic.
+func TestTopicCorrection(t *testing.T) {
+	root := laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "x"})
+	r := laptopRaw(2, "s2", 1, "wrong", map[string]any{"reply_to": pid(1)})
+	fix := laptopRaw(3, "s2", 2, "right", map[string]any{"reply_to": pid(1), "corrects": pid(2)})
+	top, _ := topicOf(fold(t, 10, root, r, fix))
+	if len(top.Entries) != 3 || top.Entries[1].CorrectedBy != pid(3) || !top.Entries[2].Correction || top.Entries[2].Corrects != pid(2) {
+		t.Errorf("%+v", top.Entries)
+	}
+	both := laptopRaw(4, "s1", 3, "x", map[string]any{"topic": "t", "reply_to": pid(1)})
+	if th := fold(t, 10, root, both); len(byKind(th, KindTopic)) != 1 {
+		t.Error("a topic with reply_to opened a talk")
+	}
+}
+
+// The list: a talk's card, and no session card for a session whose newest post is in the talk.
+func TestTopicList(t *testing.T) {
+	f := New(1000, 1<<24)
+	f.now = func() time.Time { return at(10) }
+	for _, r := range []Raw{
+		laptopRaw(1, "s1", 0, "root", map[string]any{"topic": "x"}),
+		laptopRaw(2, "s2", 1, "a", map[string]any{"reply_to": pid(1)}),
+		laptopRaw(3, "s3", 2, "b", map[string]any{"reply_to": pid(2)}),
+		laptopRaw(4, "s2", 3, "c", map[string]any{"reply_to": pid(3)}),
+	} {
+		f.Ingest(r)
+	}
+	page, _, _ := f.List(10, "")
+	if len(page) != 1 || page[0].Kind != KindTopic {
+		t.Fatalf("%d rows, first %s", len(page), page[0].Kind)
+	}
+	tk := page[0].Talk
+	if tk == nil || tk.Root.Text != "root" || tk.Replies != 3 || tk.Sessions != 3 || len(tk.Last) != 2 || tk.Last[1].Text != "c" || len(page[0].Entries) != 0 {
+		t.Errorf("talk %+v", tk)
+	}
+}

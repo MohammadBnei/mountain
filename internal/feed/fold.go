@@ -47,11 +47,17 @@ type Entry struct {
 	CorrectedBy string   `json:"corrected_by,omitempty"` // the post_id of the post that corrected this one
 	AsksOwner   bool     `json:"asks_owner,omitempty"`
 	NeedsList   []string `json:"needs_list,omitempty"`
-	NeedsCount  int      `json:"needs_count,omitempty"` // the list answer cut NeedsList: how many items there are
 	Claim       bool     `json:"claim,omitempty"`
 	Thread      string   `json:"thread,omitempty"`
-	HasMore     bool     `json:"has_more,omitempty"` // the list answer cut Text; the thread has it whole
+	// A post's author and answer: Session is its session, SessionLabel that session's name for itself (outside text),
+	// ReplyTo the post it answers and ReplyToLabel the author of that post, empty when no kept post has that id.
+	// A post with a Thread and no Claim is a reply shown under a post of another session: Thread is its own.
+	Session      string `json:"session,omitempty"`
+	ReplyTo      string `json:"reply_to,omitempty"`
+	ReplyToLabel string `json:"reply_to_label,omitempty"`
+	HasMore      bool   `json:"has_more,omitempty"` // the list answer cut Text; the thread has it whole
 
+	talk         bool   // laptop: the post is in a topic's chain
 	seq          int64  // laptop: the event's seq, for ordering what the clock cannot
 	By           string `json:"by,omitempty"`            // a login from the event: outside text, whatever Quoted says of Text
 	SessionLabel string `json:"session_label,omitempty"` // a claim: the session's name for itself, from outside (quoted)
@@ -81,12 +87,22 @@ type Thread struct {
 	NeedsBy        string    `json:"needs_by,omitempty"` // "session": a laptop session asked, in its own words
 	Entries        []Entry   `json:"entries"`
 	Links          []Link    `json:"links"`
+	Talk           *Talk     `json:"talk,omitempty"` // list rows of a topic or a PR: the posts to show on its card
 
 	cards  []*card // session and card threads: the cards they hold
 	post   *post   // laptop: the latest post whose Needs you line stands
 	app    *appState
 	anchor time.Time // deploy: the last synced or unhealthy event in it
 	closed time.Time // deploy: a Healthy edge closed it then; zero while not
+}
+
+// Talk is a card's summary of the posts around it: Replies posts from Sessions sessions, the Last few (cut), and for a
+// topic its Root post.
+type Talk struct {
+	Root     *Entry  `json:"root,omitempty"`
+	Replies  int     `json:"replies"`
+	Sessions int     `json:"sessions"`
+	Last     []Entry `json:"last"`
 }
 
 // appState is one Application's health, kept across its threads.
@@ -172,7 +188,7 @@ func Fold(evs []Event, now time.Time) []Thread {
 	alerts := map[string]*Thread{}
 	lastAlert := map[string]*Thread{} // source|fingerprint -> its newest thread
 	apps := map[string]*appState{}
-	pr, fl, lp := newPRs(s), newFleet(s), newLaptops()
+	pr, fl, lp := newPRs(s), newFleet(s), newLaptops(s)
 	type synced struct {
 		t   *Thread
 		rev string
@@ -307,6 +323,7 @@ func Fold(evs []Event, now time.Time) []Thread {
 		}
 	}
 	lp.claims(pr)
+	lp.addTopics(&out)
 	byID := make(map[string]*Thread, len(out))
 	for _, t := range out {
 		byID[t.ID] = t

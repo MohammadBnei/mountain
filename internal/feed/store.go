@@ -329,7 +329,14 @@ func (f *Feed) ListCtx(ctx context.Context, limit int, cursor string) (page []Th
 			last := page[len(page)-1]
 			return page, fmt.Sprintf("%d.%s", last.LastActivityAt.UnixNano(), last.ID), nil
 		}
+		if t.Kind == KindLaptop && !t.NeedsOwner && len(t.Entries) > 0 && newest(t.Entries).talk {
+			continue // its newest post is in a talk: the talk's card shows it
+		}
+		t.Talk = talkOf(t)
 		t.Entries, t.Links = preview(t.Entries), nil
+		if t.Kind == KindTopic {
+			t.Entries = t.Entries[:0:0]
+		}
 		page = append(page, t)
 	}
 	return page, "", nil
@@ -371,47 +378,79 @@ func (f *Feed) Stats() Stats {
 	return Stats{f.n + f.posts.n, th, f.bytes + f.posts.bytes, f.dropped, f.bad, f.refused, f.last}
 }
 
-// preview is the one entry the list shows: the newest that is not a claim (a thread's own words, not another's mention
-// of it), its text cut to listRunes with HasMore set when it was longer, its needs_list cut to listNeeds items of
-// listNeedRunes with NeedsCount saying how many there were. Capped, so an append by a caller cannot write
-// into the fold's array.
+// aside: an entry that is not the thread's own words (another's mention of it, or a reply from another session).
+func aside(e Entry) bool { return e.Claim || e.Thread != "" }
+
+// newest is a thread's last entry that is its own words.
+func newest(es []Entry) Entry {
+	i := len(es) - 1
+	for i > 0 && aside(es[i]) {
+		i--
+	}
+	return es[i]
+}
+
+// preview is the one entry the list shows: the one whose needs_you stands, else the newest that is not an aside (a
+// thread's own words), its text cut to listRunes with HasMore set when it was longer, its needs_list whole (it is
+// short by construction). A talk shows none: its card is built from Talk. Capped, so an append by a caller cannot
+// write into the fold's array.
 func preview(es []Entry) []Entry {
 	if len(es) == 0 {
 		return es[:0:0]
 	}
 	i := len(es) - 1
-	for i > 0 && es[i].Claim {
-		i--
-	}
-	// of the entries of that event (those at its time), the last system text, else the first quoted text
-	at := es[i].Time
-	for k := i; k >= 0 && es[k].Time.Equal(at); k-- {
-		if es[k].Claim {
-			continue
-		}
-		if !es[k].Quoted {
-			i = k
-			break
-		}
+	if k := slices.IndexFunc(es, func(e Entry) bool { return e.AsksOwner }); k >= 0 {
 		i = k
-	}
-	p := es[i : i+1 : i+1]
-	r := []rune(p[0].Text)
-	if len(r) <= listRunes && len(p[0].NeedsList) == 0 {
-		return p
-	}
-	p = []Entry{p[0]}
-	if len(r) > listRunes {
-		p[0].Text, p[0].HasMore = string(r[:listRunes]), true
-	}
-	if n := len(p[0].NeedsList); n > 0 { // the list shows the first few, short; the count says how many there are
-		p[0].NeedsCount = n
-		p[0].NeedsList = slices.Clone(p[0].NeedsList[:min(n, listNeeds)])
-		for i, it := range p[0].NeedsList {
-			if ir := []rune(it); len(ir) > listNeedRunes {
-				p[0].NeedsList[i] = string(ir[:listNeedRunes])
+	} else {
+		for i > 0 && aside(es[i]) {
+			i--
+		}
+		// of the entries of that event (those at its time), the last system text, else the first quoted text
+		at := es[i].Time
+		for k := i; k >= 0 && es[k].Time.Equal(at); k-- {
+			if aside(es[k]) {
+				continue
+			}
+			i = k
+			if !es[k].Quoted {
+				break
 			}
 		}
 	}
-	return p
+	return []Entry{clip(es[i])}
+}
+
+// clip is e with its text cut to listRunes, has_more set when it was longer.
+func clip(e Entry) Entry {
+	if r := []rune(e.Text); len(r) > listRunes {
+		e.Text, e.HasMore = string(r[:listRunes]), true
+	}
+	return e
+}
+
+// talkOf is what a topic's or a PR's card shows of the posts around it; nil when there are none.
+func talkOf(t Thread) *Talk {
+	var es []Entry
+	for _, e := range t.Entries {
+		if t.Kind == KindTopic || e.Claim {
+			es = append(es, e)
+		}
+	}
+	tk := &Talk{}
+	seen := map[string]bool{}
+	for _, e := range es {
+		seen[cmp.Or(e.Session, e.Thread)] = true
+	}
+	tk.Sessions = len(seen)
+	if t.Kind == KindTopic && len(es) > 0 {
+		r := clip(es[0])
+		tk.Root, es = &r, es[1:]
+	}
+	if tk.Replies = len(es); tk.Replies == 0 && tk.Root == nil {
+		return nil
+	}
+	for _, e := range es[max(0, len(es)-talkLast):] {
+		tk.Last = append(tk.Last, clip(e))
+	}
+	return tk
 }
