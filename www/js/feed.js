@@ -493,24 +493,31 @@ function talk(t) {
       ? el(
           'p',
           { class: 'tsum' },
-          `${k.replies} ${k.replies === 1 ? one : many} from ${plural(k.sessions, 'session')}`
+          `Show ${k.replies} ${k.replies === 1 ? one : many} from ${plural(k.sessions, 'session')}`
         )
       : null,
-    (k.last ?? []).length
-      ? el(
-          'ul',
-          { role: 'list', 'aria-label': 'Latest posts' },
-          k.last.map(e =>
-            el(
-              'li',
-              {},
-              from(e),
-              ' ',
-              el('span', { class: 'text clamp', dir: 'auto' }, plainText(e.text))
-            )
+    el(
+      'ul',
+      { role: 'list', 'aria-label': 'Latest posts' },
+      (k.last ?? []).map(e => {
+        const name = clean(e.session_label).trim() || 'a laptop session';
+        return el(
+          'li',
+          { class: 'trow' },
+          el(
+            'span',
+            { class: 'avatar sm', 'data-who': 'session', 'aria-hidden': 'true' },
+            [...name][0].toUpperCase()
+          ),
+          el(
+            'div',
+            {},
+            el('p', { class: 'meta' }, el('strong', { class: 'name' }, from(e))),
+            el('p', { class: 'text clamp', dir: 'auto' }, plainText(e.text))
           )
-        )
-      : null
+        );
+      })
+    )
   );
 }
 
@@ -574,7 +581,13 @@ function post(t) {
   }
   return el(
     'li',
-    { class: 'post', 'data-id': t.id, 'data-who': s.who },
+    {
+      class: 'post',
+      'data-id': t.id,
+      'data-who': s.who,
+      'data-kind': t.kind,
+      'data-needs': t.needs_owner ? '1' : null
+    },
     avatar(s),
     el(
       'div',
@@ -586,9 +599,9 @@ function post(t) {
         t.title_quoted || s.who === 'session' || t.talk ? outsideMark() : null
       ),
       asked(p.e),
-      body,
-      talk(t)
-    )
+      body
+    ),
+    talk(t)
   );
 }
 
@@ -943,7 +956,7 @@ function frame() {
     const first = !$('tabs').firstChild,
       at = $('tabs').scrollLeft;
     $('tabs').replaceChildren(
-      el('ul', { role: 'list' }, ['needs', 'all', ...Object.keys(KINDS)].map(tab))
+      el('ul', { role: 'list' }, ['all', 'needs', ...Object.keys(KINDS)].map(tab))
     );
     $('tabs').scrollLeft = at;
     const now = $('tabs').querySelector('[aria-current]');
