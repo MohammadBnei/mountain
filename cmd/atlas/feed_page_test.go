@@ -66,6 +66,9 @@ func TestFeedPageOn(t *testing.T) {
 			t.Errorf("anonymous %s: %d %q", path, to.StatusCode, to.Header.Get("Location"))
 		}
 	}
+	if r := a.serveReq("GET", "/feed?needs=1", []*http.Cookie{admin}); r.StatusCode != http.StatusFound || r.Header.Get("Location") != "/feed?tab=needs" {
+		t.Errorf("/feed?needs=1: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
 	for _, path := range []string{"/feed.html", "/v/" + a.Build + "/feed.html", "/feed/x", "/feed/PR-0011223344556677", "/feed/pr-0011223344556677/x"} {
 		if r := a.serveReq("GET", path, []*http.Cookie{admin}); r.StatusCode != http.StatusNotFound {
 			t.Errorf("%s: %d", path, r.StatusCode)

@@ -55,6 +55,7 @@ type Entry struct {
 	Session      string `json:"session,omitempty"`
 	ReplyTo      string `json:"reply_to,omitempty"`
 	ReplyToLabel string `json:"reply_to_label,omitempty"`
+	About        []Ref  `json:"about,omitempty"`    // the PRs a post is about
 	HasMore      bool   `json:"has_more,omitempty"` // the list answer cut Text; the thread has it whole
 
 	talk         bool   // laptop: the post is in a topic's chain
@@ -70,6 +71,7 @@ type Link struct {
 	Kind        string `json:"kind"`
 	Ref         string `json:"ref"`
 	Quoted      bool   `json:"quoted"`
+	Text        string `json:"text,omitempty"` // the system's words about it (a CI run's number, result and commit), not quoted
 	Title       string `json:"title,omitempty"`
 	TitleQuoted bool   `json:"title_quoted,omitempty"`
 }
@@ -94,6 +96,13 @@ type Thread struct {
 	app    *appState
 	anchor time.Time // deploy: the last synced or unhealthy event in it
 	closed time.Time // deploy: a Healthy edge closed it then; zero while not
+}
+
+// Ref is a PR a post is about; Thread is the PR's thread when the feed holds one.
+type Ref struct {
+	Repo   string `json:"repo"`
+	Number int    `json:"number"`
+	Thread string `json:"thread,omitempty"`
 }
 
 // Talk is a card's summary of the posts around it: Replies posts from Sessions sessions, the Last few (cut), and for a

@@ -375,7 +375,7 @@ func TestLaptopClaimLabel(t *testing.T) {
 		laptopRaw(10, "s1", 2, "about it", map[string]any{"about": about{{"repo": "acme/demo-a", "number": 7}}, "session_label": "tidy\u202e the docs " + long}),
 		laptopRaw(11, "s2", 3, "and this", map[string]any{"about": about{{"repo": "acme/demo-a", "number": 7}}})}
 	cl := claimsOf(fold(t, 10, rs...), KindPR)
-	if len(cl) != 2 || !strings.HasPrefix(cl[0].SessionLabel, "tidy the docs n") || len([]rune(cl[0].SessionLabel)) != 81 || !cl[0].Quoted || cl[1].SessionLabel != "" {
+	if len(cl) != 2 || !strings.HasPrefix(cl[0].SessionLabel, "tidy the docs n") || len([]rune(cl[0].SessionLabel)) != 81 || !cl[0].Quoted || cl[1].SessionLabel != "demo@work" {
 		t.Errorf("%+v", cl)
 	}
 }

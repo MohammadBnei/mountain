@@ -34,6 +34,10 @@ func feedPage(www fs.FS, dev bool) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		if r.URL.Path == "/feed" && r.URL.Query().Get("needs") == "1" { // the old address of the Needs tab
+			http.Redirect(w, r, "/feed?tab=needs", http.StatusFound)
+			return
+		}
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")

@@ -137,8 +137,9 @@ type post struct {
 }
 
 type pending struct {
-	e Event
-	t *Thread
+	e   Event
+	t   *Thread
+	idx int // the post's entry in t
 }
 
 // place is where a post sits: entry idx of t's own entries, and the topic whose chain it belongs to ("" for none).
@@ -229,7 +230,7 @@ func (l *laptops) apply(e Event, out *[]*Thread) {
 		t.post = &post{e.Time, e.Seq, here.idx, e.NeedsList}
 	}
 	if len(e.About) > 0 {
-		l.pend = append(l.pend, pending{e, t})
+		l.pend = append(l.pend, pending{e, t, here.idx})
 	}
 }
 
@@ -295,6 +296,15 @@ func (l *laptops) claims(pr *prs) {
 		cut := ""
 		for _, c := range p.e.About {
 			t := pr.threads[prKey{c.Repo, c.N}]
+			ref := Ref{Repo: c.Repo, Number: c.N}
+			if t != nil {
+				ref.Thread = t.ID
+			}
+			he := &p.t.Entries[p.idx]
+			if he.About == nil {
+				he.About = make([]Ref, 0, len(p.e.About))
+			}
+			he.About = append(he.About, ref)
 			if t == nil || len(kept[t]) >= maxPRClaims {
 				continue
 			}
@@ -305,7 +315,7 @@ func (l *laptops) claims(pr *prs) {
 					cut += "…"
 				}
 			}
-			kept[t] = append(kept[t], Entry{Time: p.e.Time, Actor: "session", Text: cut, Quoted: true, Claim: true, Thread: p.t.ID, PostID: p.e.PostID, SessionLabel: clean(p.e.Title, 80), Session: p.e.Key, seq: p.e.Seq})
+			kept[t] = append(kept[t], Entry{Time: p.e.Time, Actor: "session", Text: cut, Quoted: true, Claim: true, Thread: p.t.ID, PostID: p.e.PostID, SessionLabel: clean(authorOf(p.e), 80), Session: p.e.Key, seq: p.e.Seq})
 		}
 	}
 	for t, cl := range kept {

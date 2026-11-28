@@ -149,3 +149,15 @@ func TestTopicList(t *testing.T) {
 		t.Errorf("talk %+v", tk)
 	}
 }
+
+// A post's about carries the PR thread's id when the feed holds that thread, so the page can link to it.
+func TestAboutRefs(t *testing.T) {
+	post := laptopRaw(10, "s1", 3, "x", map[string]any{"about": about{{"repo": "acme/demo-a", "number": 7}, {"repo": "acme/demo-b", "number": 1}}})
+	th := fold(t, 10, prOpened(t, "demo-a", 7, 1), post)
+	e := lap2(th).Entries[0]
+	if len(e.About) != 2 || e.About[0].Thread != byKind(th, KindPR)[0].ID || e.About[1].Thread != "" {
+		t.Errorf("%+v", e.About)
+	}
+}
+
+func lap2(th []Thread) Thread { return byKind(th, KindLaptop)[0] }

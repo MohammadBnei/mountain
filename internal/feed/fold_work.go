@@ -2,6 +2,7 @@ package feed
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -66,7 +67,9 @@ func (p *prs) apply(e Event, out *[]*Thread) {
 			return
 		}
 		t.add(e.Time, fmt.Sprintf("CI run %d: %s", e.Run, strings.Replace(e.Status, "recover", "recovered", 1)), false)
-		t.link("run", e.URL, true)
+		if l := (Link{Kind: "run", Ref: e.URL, Quoted: true, Text: fmt.Sprintf("run %d · %s · %s", e.Run, strings.Replace(e.Status, "recover", "recovered", 1), e.Head[:min(len(e.Head), 7)])}); e.URL != "" && len(t.Links) < maxLinks && !slices.Contains(t.Links, l) {
+			t.Links = append(t.Links, l)
+		}
 		return
 	}
 	if e.Type == "forge.pull_request_review.comment" && e.Relisted && p.hooked[reviewKey{e.Repo, e.Num, e.Login, e.Text}] {

@@ -374,17 +374,17 @@ func TestClaimsStaySmall(t *testing.T) {
 		pr.threads[prKey{c.Repo, c.N}] = &Thread{ID: fmt.Sprintf("pr-%d", i), Kind: KindPR}
 	}
 	lp := newLaptops(nil)
-	th := &Thread{ID: "laptop-x"}
+	th := &Thread{ID: "laptop-x", Entries: make([]Entry, 20000)}
 	text := strings.Repeat("é", 1000)
 	const posts = 20000
 	for i := 0; i < posts; i++ {
-		lp.pend = append(lp.pend, pending{Event{Seq: int64(i + 1), Time: at(i / 100), Text: text, PostID: pid(i), About: keys}, th})
+		lp.pend = append(lp.pend, pending{Event{Seq: int64(i + 1), Time: at(i / 100), Text: text, PostID: pid(i), About: keys}, th, i})
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
 	lp.claims(pr)
 	runtime.ReadMemStats(&after)
-	if got := after.TotalAlloc - before.TotalAlloc; got > 2<<20 {
+	if got := after.TotalAlloc - before.TotalAlloc; got > 12<<20 { // the posts' own About refs are most of it
 		t.Errorf("claims built %d bytes", got)
 	}
 	for _, p := range pr.threads {
