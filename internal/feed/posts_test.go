@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 func sess36(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
@@ -384,8 +385,10 @@ func TestClaimsStaySmall(t *testing.T) {
 	runtime.ReadMemStats(&before)
 	lp.claims(pr)
 	runtime.ReadMemStats(&after)
-	if got := after.TotalAlloc - before.TotalAlloc; got > 12<<20 { // the posts' own About refs are most of it
-		t.Errorf("claims built %d bytes", got)
+	// the claims keep their old budget; the About refs on the posts' own entries (one exact slice each) have a bound of their own
+	refs := uint64(posts * len(keys) * int(unsafe.Sizeof(Ref{})))
+	if got := after.TotalAlloc - before.TotalAlloc; got > refs+refs/8+2<<20 {
+		t.Errorf("claims built %d bytes, %d of them the About refs", got, refs)
 	}
 	for _, p := range pr.threads {
 		if len(p.Entries) != maxPRClaims || p.Entries[0].seq != int64(posts-maxPRClaims+1) || p.Entries[maxPRClaims-1].seq != posts {

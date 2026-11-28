@@ -1,6 +1,7 @@
 package feed
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -161,3 +162,82 @@ func TestAboutRefs(t *testing.T) {
 }
 
 func lap2(th []Thread) Thread { return byKind(th, KindLaptop)[0] }
+
+// Two sessions may carry the same post_id: only the first by seq opens the talk, one thread has the id.
+func TestTopicDuplicateID(t *testing.T) {
+	a := laptopRaw(1, "s1", 0, "first", map[string]any{"topic": "one"})
+	b := laptopRaw(2, "s2", 1, "second", map[string]any{"topic": "two", "post_id": pid(1)})
+	r := laptopRaw(3, "s3", 2, "reply", map[string]any{"reply_to": pid(1)})
+	th := fold(t, 10, a, b, r)
+	var n int
+	for _, x := range th {
+		if x.Kind == KindTopic {
+			n++
+			if x.Title != "Topic: one" || len(x.Entries) != 2 {
+				t.Errorf("%+v", x)
+			}
+		}
+	}
+	ids := map[string]bool{}
+	for _, x := range th {
+		if ids[x.ID] {
+			t.Errorf("two threads with id %s", x.ID)
+		}
+		ids[x.ID] = true
+	}
+	if n != 1 {
+		t.Errorf("%d topics", n)
+	}
+}
+
+func entryOf(th []Thread, thread string, post string) Entry {
+	for _, x := range th {
+		if x.ID == thread {
+			for _, e := range x.Entries {
+				if e.PostID == post {
+					return e
+				}
+			}
+		}
+	}
+	return Entry{}
+}
+
+// A reply copy under another session's post is not that session's to correct; its own session's correction reaches it.
+func TestReplyCopyCorrections(t *testing.T) {
+	p1 := laptopRaw(1, "s1", 0, "plain", nil)
+	r := laptopRaw(2, "s2", 1, "reply", map[string]any{"reply_to": pid(1)})
+	bad := laptopRaw(3, "s1", 2, "tries to correct s2's reply", map[string]any{"corrects": pid(2)})
+	home := threadID(KindLaptop, "00000000-0000-4000-8000-000000000001")
+	th := fold(t, 10, p1, r, bad)
+	if c := entryOf(th, home, pid(2)); c.CorrectedBy != "" {
+		t.Errorf("another session corrected the copy: %+v", c)
+	}
+	if e := entryOf(th, home, pid(3)); e.Correction || e.Corrects != "" {
+		t.Errorf("a correction of another session's post: %+v", e)
+	}
+	fix := laptopRaw(4, "s2", 3, "fixed reply", map[string]any{"reply_to": pid(1), "corrects": pid(2)})
+	th = fold(t, 10, p1, r, fix)
+	if c := entryOf(th, home, pid(2)); c.CorrectedBy != pid(4) {
+		t.Errorf("the copy is not marked corrected: %+v", c)
+	}
+	if c := entryOf(th, home, pid(4)); !c.Correction || c.Corrects != pid(2) {
+		t.Errorf("the correcting copy: %+v", c)
+	}
+}
+
+// One CI run with two results is one link, with the later words.
+func TestRunLinkOnce(t *testing.T) {
+	rs := append(prLife(t), forge(t, 7, "action_run_failure", "action_run.recover", "forge/MohammadBnei/editable-blog/run/117", "d-run2", 6))
+	for _, th := range byKind(fold(t, 10, rs...), KindPR) {
+		var runs []Link
+		for _, l := range th.Links {
+			if l.Kind == "run" {
+				runs = append(runs, l)
+			}
+		}
+		if len(runs) != 1 || !strings.Contains(runs[0].Text, "recovered") {
+			t.Errorf("run links: %+v", runs)
+		}
+	}
+}

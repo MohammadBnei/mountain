@@ -990,7 +990,12 @@ function dest() {
 const askOf = t => {
   const list = (t.entries ?? []).find(asks)?.needs_list ?? [];
   return list.length
-    ? el('span', { class: 'clamp ask', dir: 'auto' }, clean(list.join(' · ')).slice(0, 300))
+    ? el(
+        'span',
+        { class: 'clamp ask qt', dir: 'auto' },
+        sr('quoted: '),
+        clean(list.join(' · ')).slice(0, 300)
+      )
     : null;
 };
 

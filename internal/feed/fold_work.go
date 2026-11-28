@@ -67,8 +67,13 @@ func (p *prs) apply(e Event, out *[]*Thread) {
 			return
 		}
 		t.add(e.Time, fmt.Sprintf("CI run %d: %s", e.Run, strings.Replace(e.Status, "recover", "recovered", 1)), false)
-		if l := (Link{Kind: "run", Ref: e.URL, Quoted: true, Text: fmt.Sprintf("run %d · %s · %s", e.Run, strings.Replace(e.Status, "recover", "recovered", 1), e.Head[:min(len(e.Head), 7)])}); e.URL != "" && len(t.Links) < maxLinks && !slices.Contains(t.Links, l) {
-			t.Links = append(t.Links, l)
+		if e.URL != "" { // one link per run URL; a later result of the run replaces its words
+			l := Link{Kind: "run", Ref: e.URL, Quoted: true, Text: fmt.Sprintf("run %d · %s · %s", e.Run, strings.Replace(e.Status, "recover", "recovered", 1), e.Head[:min(len(e.Head), 7)])}
+			if i := slices.IndexFunc(t.Links, func(x Link) bool { return x.Kind == l.Kind && x.Ref == l.Ref }); i >= 0 {
+				t.Links[i] = l
+			} else if len(t.Links) < maxLinks {
+				t.Links = append(t.Links, l)
+			}
 		}
 		return
 	}

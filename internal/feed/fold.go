@@ -354,6 +354,7 @@ func Fold(evs []Event, now time.Time) []Thread {
 		}
 		res[i] = *t
 	}
+	lp.finishCopies()
 	slices.SortFunc(res, func(a, b Thread) int {
 		return cmp.Or(b.LastActivityAt.Compare(a.LastActivityAt), cmp.Compare(b.ID, a.ID))
 	})

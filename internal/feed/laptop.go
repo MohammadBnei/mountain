@@ -155,6 +155,7 @@ type laptops struct {
 	first   map[string]int64 // post_id -> the lowest seq that carries it: the one a reply finds
 	by      map[string]place
 	topics  []*Thread
+	copies  [][2]place         // a reply copy under a plain post, and the post it copies
 	members map[string][]place // a topic thread -> its posts, in fold order
 }
 
@@ -209,10 +210,11 @@ func (l *laptops) apply(e Event, out *[]*Thread) {
 		if p.topic == "" && p.t != t {
 			cp := ent
 			cp.Corrects, cp.Thread = "", t.ID
+			l.copies = append(l.copies, [2]place{{p.t, len(p.t.Entries), ""}, here})
 			p.t.Entries = append(p.t.Entries, cp)
 		}
 	}
-	if e.Topic != "" {
+	if e.Topic != "" && l.first[e.PostID] == e.Seq { // a post_id another session had first opens nothing
 		top := &Thread{ID: threadID(KindTopic, e.PostID), Kind: KindTopic, State: StateOpen, OpenedAt: e.Time, Title: "Topic: " + e.Topic, TitleQuoted: true}
 		l.topics = append(l.topics, top)
 		here.topic = top.ID
@@ -231,6 +233,14 @@ func (l *laptops) apply(e Event, out *[]*Thread) {
 	}
 	if len(e.About) > 0 {
 		l.pend = append(l.pend, pending{e, t, here.idx})
+	}
+}
+
+// finishCopies gives each reply copy the corrected state its own session's finish set on the post it copies.
+func (l *laptops) finishCopies() {
+	for _, c := range l.copies {
+		h, e := c[1].t.Entries[c[1].idx], &c[0].t.Entries[c[0].idx]
+		e.Correction, e.Corrects, e.CorrectedBy = h.Correction, h.Corrects, h.CorrectedBy
 	}
 }
 
@@ -263,13 +273,13 @@ func (l *laptops) finish(t *Thread, now time.Time) {
 	// A correction names an earlier post of this session (by seq, so no loop is possible); any other is a plain post.
 	at := make(map[string]int, len(t.Entries))
 	for i, e := range t.Entries {
-		if _, dup := at[e.PostID]; !dup && e.PostID != "" {
+		if _, dup := at[e.PostID]; !dup && e.PostID != "" && e.Thread == "" { // not a copy of another session's reply
 			at[e.PostID] = i
 		}
 	}
 	for i := range t.Entries {
 		e := &t.Entries[i]
-		if e.Corrects == "" {
+		if e.Corrects == "" || e.Thread != "" {
 			continue
 		}
 		if j, ok := at[e.Corrects]; ok && t.Entries[j].seq < e.seq {
