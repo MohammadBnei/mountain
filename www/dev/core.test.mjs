@@ -9,6 +9,8 @@ import {
   isLong,
   lastEvent,
   linkOf,
+  nearest,
+  nest,
   posts,
   rel,
   route,
@@ -684,6 +686,39 @@ ok(
       !linkOf({ kind: 'deploy', ref: 'deploy-0011223344556677', quoted: true }).href &&
       !linkOf({ kind: 'deploy', ref: 'deploy-0011223344556677/../../auth', quoted: false }).href,
     "feed: a thread link is the system's and nothing but an id"
+  );
+}
+{
+  const P = (i, id, to) => ({ i, e: { post_id: id, reply_to: to } });
+  const t = nest([
+    P(0, 'a'),
+    P(1, 'b', 'a'),
+    P(2, 'c'),
+    P(3, 'd', 'b'),
+    P(4, 'e', 'gone'),
+    P(5, 'x', 'y'),
+    P(6, 'y', 'x')
+  ]);
+  ok(
+    t.map(p => p.i).join() === '0,1,3,2,4,5,6' &&
+      t.map(p => p.depth).join() === '0,1,2,0,0,0,1' &&
+      t[1].parent.i === 0 &&
+      !t[4].parent,
+    'feed: replies follow the post they answer; an orphan stands flat and a loop of replies is not lost'
+  );
+  ok(
+    nearest([-300, -40, 90, 400], 60) === 2 && nearest([0], 5) === 0,
+    'feed: j and k start from the row nearest the top'
+  );
+  const run = linkOf({
+    kind: 'run',
+    ref: 'https://forge.example.org/a',
+    quoted: true,
+    text: 'run 9 · failure · 1412222'
+  });
+  ok(
+    run.title === 'run 9 · failure · 1412222',
+    'feed: a CI run link says its number, result and commit'
   );
 }
 {

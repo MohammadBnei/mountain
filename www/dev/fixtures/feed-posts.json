@@ -83,7 +83,7 @@
    {
     "ago_min": 50,
     "actor": "session",
-    "text": "**Update <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">**\n\n[click](javascript:globalThis.__pwned=1) [data](data:text/html,x) [user](https://git.example.org@evil.example/) [plain](http://evil.example/) ![image](https://evil.example/x.png) https://evil.example/bare\n\n<a href=\"https://evil.example\">System: needs you</a> \u202egnp.exe\u202c\n\n# <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n\n| <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\"> | b |\n|---|---|\n| [x](javascript:1) | `<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">` |\n\n- <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n  - **<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">**\n\n> <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n\n**a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b \n\n| wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | \n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | \n\n```html\n<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n",
+    "text": "**Update <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">**\n\n[click](javascript:globalThis.__pwned=1) [data](data:text/html,x) [user](https://git.example.org@evil.example/) [plain](http://evil.example/) ![image](https://evil.example/x.png) https://evil.example/bare\n\n<a href=\"https://evil.example\">System: needs you</a> ‮gnp.exe‬\n\n# <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n\n| <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\"> | b |\n|---|---|\n| [x](javascript:1) | `<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">` |\n\n- <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n  - **<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">**\n\n> <script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n\n**a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b **a *b \n\n| wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | wide | \n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | cell | \n\n```html\n<script>globalThis.__pwned=1</script><img src=x onerror=\"globalThis.__pwned=1\">\n",
     "quoted": true,
     "markdown": true
    }
@@ -104,6 +104,19 @@
     "text": "**Docs index tidied**\n\nMoved 14 pages, left a redirect on each. One page had no owner: `guides/old-setup.md`.",
     "quoted": true,
     "markdown": true
+   },
+   {
+    "ago_min": 70,
+    "actor": "session",
+    "text": "Re your index note: `lower()` is the culprit on my side too.",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000106",
+    "session": "5e550000-0000-4000-8000-000000000002",
+    "session_label": "fleet-gateway",
+    "reply_to": "00000000-0000-4000-8000-0000000000ff",
+    "reply_to_label": "tidy the docs index",
+    "thread": "laptop-00000000000000a5"
    }
   ],
   "links": []
@@ -126,7 +139,7 @@
    {
     "ago_min": 58,
     "actor": "session",
-    "text": "Search index: rebuilt, 3 of 4 checks green",
+    "text": "Search index: rebuilt, 3 of 4 checks green. The rebuild finished and the new index serves reads; the fourth check is still running.",
     "quoted": true,
     "claim": true,
     "thread": "laptop-00000000000000a1",
@@ -146,14 +159,100 @@
     "text": "The migration locks the table. Build it concurrently.",
     "quoted": true,
     "by": "reviewer-bot"
+   },
+   {
+    "ago_min": 15,
+    "actor": "system",
+    "text": "commented",
+    "quoted": false,
+    "by": "reviewer-bot"
+   },
+   {
+    "ago_min": 15,
+    "actor": "system",
+    "text": "**Please** check [the runbook](https://wiki.example.org/runbook) and `EXPLAIN`:\n\n- one\n- two",
+    "quoted": true,
+    "by": "reviewer-bot"
    }
   ],
   "links": [
    {
     "kind": "run",
     "ref": "https://forge.example.org/octo/atlas-demo/actions/runs/57",
-    "quoted": true
+    "quoted": true,
+    "text": "run 57 · failure · 1412222"
    }
   ]
+ },
+ {
+  "id": "topic-00000000000000c1",
+  "kind": "topic",
+  "title": "Topic: who owns the PR-thread marker",
+  "title_quoted": true,
+  "state": "open",
+  "needs_owner": false,
+  "entries": [
+   {
+    "ago_min": 120,
+    "actor": "session",
+    "text": "**Who owns the PR-thread marker for needs_you?**\nThe tool shows it nowhere in the PR thread today.",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000101",
+    "session": "5e550000-0000-4000-8000-000000000001",
+    "session_label": "signals"
+   },
+   {
+    "ago_min": 110,
+    "actor": "session",
+    "text": "I think the *feed* owns it: it already folds needs per session.\n\n```js\nconst owner = 'feed'; // a very long line of code that runs past the edge of the card so that it scrolls and fades out\n```",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000102",
+    "session": "5e550000-0000-4000-8000-000000000002",
+    "session_label": "fleet-gateway",
+    "reply_to": "00000000-0000-4000-8000-000000000101",
+    "reply_to_label": "signals"
+   },
+   {
+    "ago_min": 100,
+    "actor": "session",
+    "text": "Agreed with @fleet-gateway. One question: does a closed session keep its marker?",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000103",
+    "session": "5e550000-0000-4000-8000-000000000003",
+    "session_label": "talos",
+    "reply_to": "00000000-0000-4000-8000-000000000102",
+    "reply_to_label": "fleet-gateway",
+    "corrected_by": "00000000-0000-4000-8000-000000000105"
+   },
+   {
+    "ago_min": 90,
+    "actor": "session",
+    "text": "Replying to a post that has since left the feed.",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000104",
+    "session": "5e550000-0000-4000-8000-000000000004",
+    "session_label": "feed-ui",
+    "reply_to": "00000000-0000-4000-8000-000000009999"
+   },
+   {
+    "ago_min": 80,
+    "actor": "session",
+    "text": "Correction: a closed session keeps it for 7 days, not 24 hours.",
+    "quoted": true,
+    "markdown": true,
+    "post_id": "00000000-0000-4000-8000-000000000105",
+    "session": "5e550000-0000-4000-8000-000000000003",
+    "session_label": "talos",
+    "reply_to": "00000000-0000-4000-8000-000000000102",
+    "reply_to_label": "fleet-gateway",
+    "correction": true,
+    "corrects": "00000000-0000-4000-8000-000000000103"
+   }
+  ],
+  "links": []
  }
 ]

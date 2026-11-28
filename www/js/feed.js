@@ -15,7 +15,8 @@ export const KINDS = {
   deploy: ['Deploy', 'Deploys', 'Deploy: ', 'Deploys', 'deploys', 'sync'],
   pr: ['PR', 'PRs', 'PR ', 'Forge', 'forge', 'repo'],
   session: ['Session', 'Sessions', 'Session: ', 'Fleet', 'fleet', 'person'],
-  card: ['Card', 'Cards', 'Card: ', 'Fleet', 'fleet', 'inbox']
+  card: ['Card', 'Cards', 'Card: ', 'Fleet', 'fleet', 'inbox'],
+  topic: ['Topic', 'Topics', 'Topic: ', 'Topics', 'topics', 'logs']
 };
 // ukubi-game's line icons (cmd/game/websrc/icons.ts): one path each, on a 20 px grid
 const ICONS = {
@@ -58,7 +59,8 @@ export function route(path, search = '') {
   if (id) return { id };
   const q = new URLSearchParams(search),
     kind = q.get('kind') ?? '';
-  return { tab: Object.hasOwn(KINDS, kind) ? kind : q.get('tab') === 'needs' ? 'needs' : 'all' };
+  const needs = q.get('tab') === 'needs' || q.get('needs') === '1'; // ?needs=1 was the tab's old address
+  return { tab: Object.hasOwn(KINDS, kind) ? kind : needs ? 'needs' : 'all' };
 }
 
 const pathOf = tab =>
@@ -84,7 +86,7 @@ export function speaker(e, t) {
     return { who: 'session', name, handle: 'session', mark: first(name) };
   }
   if (e.markdown) {
-    const name = clean(e.by).trim() || titleOf(t) || 'Session';
+    const name = clean(e.session_label).trim() || clean(e.by).trim() || titleOf(t) || 'Session';
     return { who: 'session', name, handle: 'session', mark: first(name) };
   }
   if (raw === 'owner') return { who: 'owner', name: 'You', handle: 'owner', mark: 'Y' };
@@ -146,6 +148,7 @@ export function linkOf(l) {
     return {
       label,
       href: u.href,
+      title: l.text ? clean(l.text).slice(0, 120) : '',
       out: true,
       host: u.host,
       rest: u.pathname === '/' ? '' : u.pathname
@@ -168,6 +171,36 @@ export function wholeOf(t, e) {
     : es.find(x => x.time === e.time && x.text?.startsWith(e.text.slice(0, 200)));
   return f?.text ?? e.text;
 }
+
+/** nest orders a thread's posts as a tree: a reply follows the post it answers (when that is in the thread), the rest
+ *  stay in time order. Each gets depth (to 3, for the layout) and parent (the post it answers, if shown). */
+export function nest(ps) {
+  const byId = new Map(),
+    kids = new Map(),
+    seen = new Set(),
+    out = [];
+  for (const p of ps)
+    if (p.e.post_id && !p.e.claim && !byId.has(p.e.post_id)) byId.set(p.e.post_id, p);
+  const roots = [];
+  for (const p of ps) {
+    const par = p.e.reply_to ? byId.get(p.e.reply_to) : null;
+    if (par && par !== p) kids.set(par, [...(kids.get(par) ?? []), p]);
+    else roots.push(p);
+  }
+  const walk = (p, d, parent) => {
+    if (seen.has(p)) return;
+    seen.add(p);
+    out.push({ ...p, depth: Math.min(d, 3), parent });
+    for (const c of kids.get(p) ?? []) walk(c, d + 1, p);
+  };
+  for (const p of roots) walk(p, 0, null);
+  for (const p of ps) walk(p, 0, null); // a loop of replies (hostile data) has no root: its posts stand flat
+  return out;
+}
+
+/** nearest is the index of the row whose top is nearest y (the viewport's top, under the pinned bar). */
+export const nearest = (tops, y) =>
+  tops.reduce((b, t, i) => (Math.abs(t - y) < Math.abs(tops[b] - y) ? i : b), 0);
 
 export const sig = t => `${t.last_activity_at}|${t.needs_owner}|${t.state}`;
 
@@ -273,8 +306,21 @@ function more(node, cls, words = 'Show more') {
   return b;
 }
 
+/** plainMd is a forge comment's Markdown, its links shown (text and host) and not clickable: a comment is not a
+ *  session's own words, and the page links only what it must. */
+function plainMd(s) {
+  const t = clean(s),
+    d = markdown(t);
+  for (const a of d.querySelectorAll('a'))
+    a.replaceWith(el('span', { class: 'ln' }, ...a.childNodes));
+  const box = el('div', { class: 'text qmd' }, d);
+  if (!isLong(t)) return box;
+  box.classList.add('fold');
+  return [box, more(box, 'fold', `Show all ${t.length.toLocaleString()} characters`)];
+}
+
 /** quoteCard is X's quoted post: what came from outside, as a quote, under whose words it is. */
-function quoteCard(head, quotes, whole, by) {
+function quoteCard(head, quotes, whole, by, md = false) {
   return el(
     'blockquote',
     { class: 'quoted' },
@@ -284,7 +330,7 @@ function quoteCard(head, quotes, whole, by) {
       head,
       by ? [' · ', el('q', { class: 'by', dir: 'auto' }, clean(by).slice(0, 64))] : null
     ),
-    quotes.map(q => folded(q, whole))
+    quotes.map(q => (md ? plainMd(q) : folded(q, whole)))
   );
 }
 
@@ -339,7 +385,8 @@ function words(p, whole, t) {
         'Quoted',
         p.quotes.map(q => q.text),
         whole,
-        p.quotes.find(q => q.by)?.by
+        p.quotes.find(q => q.by)?.by,
+        whole && t.kind === 'pr'
       )
     );
   return out;
@@ -367,12 +414,21 @@ function mark(words, cls, t, id) {
     : chip(words, cls);
 }
 
+/** aboutChip is a PR a post is about: a link to its thread when the feed holds one. */
+function aboutChip(a) {
+  const repo = clean(a.repo).split('/')[1] ?? '',
+    words = `${repo.slice(0, 40)} #${Number(a.number) || '?'}`;
+  return /^pr-[0-9a-f]{16}$/.test(a.thread ?? '')
+    ? el('a', { class: 'tag', href: `/feed/${a.thread}` }, words)
+    : chip(words);
+}
+
 function marks(e, t) {
   return [
-    e.markdown ? chip('laptop session') : null,
     asks(e) ? chip('asks you', 'hot') : null,
     e.correction ? mark('correction', 'fix', t, e.corrects) : null,
-    e.corrected_by ? mark('corrected', 'fix', t, e.corrected_by) : null
+    e.corrected_by ? mark('corrected', 'fix struck', t, e.corrected_by) : null,
+    ...(e.about ?? []).slice(0, 10).map(aboutChip)
   ];
 }
 
@@ -396,11 +452,7 @@ function asked(e, s, stands = false) {
       ? el(
           'ul',
           {},
-          list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300))),
-          // the list answer holds the first few: the count says how many there are
-          e.needs_count > list.length
-            ? el('li', { class: 'andmore' }, `and ${e.needs_count - list.length} more`)
-            : null
+          list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300)))
         )
       : null
   );
@@ -420,6 +472,50 @@ function head(s, time, tags) {
   );
 }
 
+/** from is the author of a post, as a session names itself: from outside, so marked. */
+const from = (e, max = 60) =>
+  clean(e.session_label).trim()
+    ? outside(clean(e.session_label).trim().slice(0, max), 'by')
+    : 'a laptop session';
+
+/** talk is what a topic's or a PR's card shows of the posts around it: how many, from how many sessions, and the last
+ *  one or two, as plain text. */
+function talk(t) {
+  const k = t.talk;
+  if (!k) return null;
+  const [one, many] = t.kind === 'topic' ? ['reply', 'replies'] : ['post', 'posts'];
+  return el(
+    'div',
+    { class: 'talk' },
+    k.replies
+      ? el(
+          'p',
+          { class: 'tsum' },
+          `${k.replies} ${k.replies === 1 ? one : many} from ${plural(k.sessions, 'session')}`
+        )
+      : null,
+    (k.last ?? []).length
+      ? el(
+          'ul',
+          { role: 'list', 'aria-label': 'Latest posts' },
+          k.last.map(e =>
+            el(
+              'li',
+              {},
+              from(e),
+              ' ',
+              el('span', { class: 'text clamp', dir: 'auto' }, clean(e.text))
+            )
+          )
+        )
+      : null
+  );
+}
+
+/** outsideMark is the card's one mark for words from outside: a session's names and a title are quoted in line, and
+ *  this says so once. */
+const outsideMark = () => chip('outside text', 'out');
+
 /** post is a thread in the timeline: its newest post, the whole of it opening the thread (through the time's link, as
  *  on X), but for its own links and buttons. */
 function post(t) {
@@ -438,7 +534,15 @@ function post(t) {
   // it leads with what it is about: "DiskFillingUp firing"; a session's own words are about themselves
   const stands = t.needs_by === 'session' && !p.e.claim,
     body = [];
-  if (p.e.claim)
+  if (t.kind === 'topic') {
+    const root = t.talk?.root;
+    body.push(el('p', { class: 'text', dir: 'auto' }, subject(t)));
+    if (root)
+      body.push(
+        el('p', { class: 'by' }, 'started by ', from(root)),
+        el('p', { class: 'text clamp', dir: 'auto' }, clean(root.text))
+      );
+  } else if (p.e.claim)
     body.push(
       el(
         'p',
@@ -475,10 +579,12 @@ function post(t) {
       { class: 'body' },
       head(s, open, [
         t.needs_owner && !asks(p.e) && !stands ? chip('needs you', 'hot') : null,
-        ...marks(p.e, t)
+        ...marks(p.e, t),
+        t.title_quoted || s.who === 'session' || t.talk ? outsideMark() : null
       ]),
       asked(p.e, s, stands),
-      body
+      body,
+      talk(t)
     )
   );
 }
@@ -486,48 +592,65 @@ function post(t) {
 /** reply is one post of a thread's page. */
 function reply(p, t, isNew) {
   const { e } = p;
-  if (e.claim) {
-    const to = clean(e.thread),
-      s = speaker(e, t),
-      ref = /^laptop-[0-9a-f]{16}$/.test(to)
-        ? `/feed/${to}${postRef(e.post_id) ? `#${postRef(e.post_id)}` : ''}`
-        : null,
-      by = s.name === 'a laptop session' ? s.name : outside(s.name, 'by');
-    return el(
-      'li',
-      { class: 'post claim', 'data-i': p.i, tabindex: '-1' },
-      avatar(s),
-      el(
+  const s = speaker(e, t),
+    to = clean(e.thread),
+    home = /^laptop-[0-9a-f]{16}$/.test(to)
+      ? `/feed/${to}${postRef(e.post_id) ? `#${postRef(e.post_id)}` : ''}`
+      : null;
+  const note = e.reply_to
+    ? el(
         'p',
-        { class: 'text' },
-        'mentioned by ',
-        ref ? el('a', { href: ref }, by) : by,
-        ' ',
-        when(e.time, true)
+        { class: 'replying' },
+        p.parent
+          ? el(
+              'a',
+              { href: `#${postRef(e.reply_to)}` },
+              'Replying to @',
+              outside(clean(e.reply_to_label).slice(0, 60), 'by')
+            )
+          : e.reply_to_label
+            ? ['Replying to @', outside(clean(e.reply_to_label).slice(0, 60), 'by')]
+            : 'Replying to a post no longer kept'
       )
-    );
-  }
-  const s = speaker(e, t);
+    : null;
   return el(
     'li',
     {
-      class: `post${isNew ? ' fresh' : ''}`,
+      class: `post${isNew ? ' fresh' : ''}${e.claim ? ' claim' : ''}`,
       'data-who': s.who,
       'data-i': p.i,
       'data-post': postRef(e.post_id),
+      'data-depth': p.depth || null,
       tabindex: '-1'
     },
     avatar(s),
     el(
       'div',
       { class: 'body' },
-      head(s, when(e.time, true), [s.who === 'agent' ? chip('agent') : null, ...marks(e, t)]),
-      asked(e, s),
-      words(p, true, t)
+      head(s, when(e.time, true), [
+        s.who === 'agent' ? chip('agent') : null,
+        e.claim ? chip('about this PR') : null,
+        ...marks(e, t),
+        s.who === 'session' ? outsideMark() : null
+      ]),
+      note,
+      e.claim
+        ? [
+            el(
+              'blockquote',
+              { class: 'own' },
+              el('p', { class: 'text clamp', dir: 'auto' }, clean(e.text))
+            ),
+            home ? el('a', { class: 'tolink', href: home }, 'Open the post') : null
+          ]
+        : [
+            asked(e, s),
+            words(p, true, t),
+            home ? el('a', { class: 'tolink', href: home }, 'Open in its own thread') : null
+          ]
     )
   );
 }
-
 function linkCard(l) {
   const k = linkOf(l),
     title = k.title
@@ -694,7 +817,7 @@ function jump(v) {
 const keyOf = t => `${sig(t)}|${(t.entries ?? []).length}|${t.title}|${t.links?.length ?? 0}`;
 
 function drawThread(v, t) {
-  const ps = posts(t),
+  const ps = nest(posts(t)),
     from = v.all ? 0 : Math.max(0, ps.length - POSTS_SHOWN),
     old = v.n;
   v.n = (t.entries ?? []).length;
@@ -702,7 +825,7 @@ function drawThread(v, t) {
   v.t = t;
   v.drawn = true;
   v.name = `${t.needs_owner ? '(!) ' : ''}${titleOf(t).slice(0, 80)}`;
-  const isSession = ps.some(p => p.e.markdown),
+  const isSession = t.kind !== 'topic' && ps.some(p => p.e.markdown),
     s = speaker({ actor: 'system', markdown: isSession }, t),
     title = titleOf(t),
     long = title.length > 160;
@@ -748,7 +871,6 @@ function drawThread(v, t) {
         el(
           'span',
           { class: 'tags' },
-          isSession ? chip('laptop session') : null,
           t.needs_owner ? chip('needs you', 'hot') : null,
           chip(t.state === 'open' ? 'open' : 'closed')
         )
@@ -768,13 +890,6 @@ function drawThread(v, t) {
       ),
       links.length ? el('ul', { class: 'links', role: 'list', 'aria-label': 'Links' }, links) : null
     ),
-    // where the reply box goes (slice 5)
-    el(
-      'div',
-      { class: 'replybox', role: 'group', 'aria-label': 'Reply', 'aria-disabled': 'true' },
-      avatar({ who: 'owner', handle: 'owner', mark: 'Y' }),
-      el('span', {}, 'Replies come later')
-    ),
     earlier,
     ps.length
       ? el(
@@ -782,7 +897,10 @@ function drawThread(v, t) {
           { class: 'posts thread', role: 'list', 'aria-label': 'Posts in this thread' },
           ps.slice(from).map(p => reply(p, t, old > 0 && p.i >= old))
         )
-      : state('No posts', 'This thread holds nothing yet.')
+      : state('No posts', 'This thread holds nothing yet.'),
+    ps.length
+      ? el('p', { class: 'foot' }, 'Sessions reply through the feed tool. This page only reads.')
+      : null
   );
 }
 
@@ -1173,8 +1291,19 @@ function key(e) {
   if (e.key === 'u' && cur.id) return goBack(e);
   if (e.key !== 'j' && e.key !== 'k') return;
   const all = [...cur.el.querySelectorAll(cur.id ? '.thread .post' : '.post .open')];
-  const i = all.findIndex(x => x === document.activeElement || x.contains(document.activeElement));
-  const to = all[i < 0 ? 0 : Math.min(all.length - 1, Math.max(0, i + (e.key === 'j' ? 1 : -1)))];
+  let i = all.findIndex(x => x === document.activeElement || x.contains(document.activeElement));
+  const row = x => (x.closest('.post') ?? x).getBoundingClientRect();
+  if (i >= 0 && (row(all[i]).bottom < 0 || row(all[i]).top > innerHeight)) i = -1; // focus scrolled away
+  // no focus on screen: start from the row nearest the top of the viewport (under the pinned bar)
+  const top = $('feed').querySelector('.top')?.getBoundingClientRect().bottom ?? 0;
+  const near = all.length
+    ? nearest(
+        all.map(x => row(x).top),
+        top
+      )
+    : 0;
+  const to =
+    all[i < 0 ? near : Math.min(all.length - 1, Math.max(0, i + (e.key === 'j' ? 1 : -1)))];
   to?.focus({ preventScroll: true });
   (to?.closest('.post') ?? to)?.scrollIntoView({ block: 'nearest' });
 }

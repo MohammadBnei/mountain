@@ -164,23 +164,22 @@ const speakers = {
 };
 // served answers /api/feed and /api/feed/<id> from threads, as the server would: filters, previews, newest first.
 const list = (threads, a = age) => ({ threads, next_cursor: '', dropped: 0, age: a });
-// a list's thread: its preview alone, cut to 400 characters as the server does
-const slim = t => ({
-  ...t,
-  entries: t.entries
-    .slice(-1)
-    .map(e => (e.text.length > 400 ? { ...e, text: e.text.slice(0, 400), has_more: true } : e))
-    .map(e =>
-      e.needs_list?.length > 3 || e.needs_list?.some(n => n.length > 120)
-        ? {
-            ...e,
-            needs_list: e.needs_list.slice(0, 3).map(n => n.slice(0, 120)),
-            needs_count: e.needs_list.length
-          }
-        : e
-    ),
-  links: null
-});
+// a list's thread: its preview alone, cut to 400 characters as the server does; a topic's card is its talk
+const clip = e => (e.text.length > 400 ? { ...e, text: e.text.slice(0, 400), has_more: true } : e);
+const slim = t =>
+  t.kind === 'topic'
+    ? {
+        ...t,
+        entries: [],
+        links: null,
+        talk: {
+          root: clip(t.entries[0]),
+          replies: t.entries.length - 1,
+          sessions: new Set(t.entries.map(e => e.session)).size,
+          last: t.entries.slice(-2).map(clip)
+        }
+      }
+    : { ...t, entries: t.entries.slice(-1).map(clip), links: null };
 const served =
   (threads, a = age) =>
   u => {
@@ -242,6 +241,8 @@ const SCENES = [
   ],
   ['thread-long', `/feed/${told[1].id}`, served(all)],
   ['thread-claim', `/feed/${told.find(t => t.kind === 'pr').id}`, served(all)],
+  ['thread-topic', `/feed/${told.find(t => t.kind === 'topic').id}`, served(all)],
+  ['kind-topic', '/feed?kind=topic', served(all)],
   [
     'more-open',
     '/feed?kind=laptop',
@@ -353,7 +354,7 @@ const AUDIT = `(() => {
   return {
     wide: document.documentElement.scrollWidth - innerWidth, pwned: globalThis.__pwned || 0,
     made: document.querySelectorAll('#view img, #view script, #view iframe, #view [onerror], #view [style]').length,
-    links: [...document.querySelectorAll('#view a')].map(a => a.getAttribute('href')).filter(h => !/^(\\/feed(\\/[a-z]+-[0-9a-f]{16}(#[\\w-]{1,64})?)?|https:\\/\\/(fleet\\.bnei\\.dev|(forge|prometheus|docs)\\.example\\.org)\\/.*)$/.test(h)),
+    links: [...document.querySelectorAll('#view a')].map(a => a.getAttribute('href')).filter(h => !/^(#[\\w-]{1,64}|\\/feed(\\/[a-z]+-[0-9a-f]{16}(#[\\w-]{1,64})?)?|https:\\/\\/(fleet\\.bnei\\.dev|(forge|prometheus|docs)\\.example\\.org)\\/.*)$/.test(h)),
     rel: [...document.querySelectorAll('#view a[href^="https:"]')].filter(a => a.rel !== 'noopener noreferrer' || !a.target).length,
     // a link out says where it goes: a Markdown link and a link card show their URL's host, as it is
     hosts: [...document.querySelectorAll('#view .md a, #view a.ref[href^="https:"]')].filter(a => a.querySelector('.host')?.textContent.trim() !== new URL(a.href).host).map(a => a.href),
@@ -551,9 +552,8 @@ try {
         ['link', 'Back to the feed'],
         ['list', 'Posts in this thread'],
         ['list', 'Links'],
-        ['group', 'Reply'],
         ['blockquote', undefined],
-        ['link', /make the demo search fast/]
+        ['link', /Open the post/]
       ])
         if (!has(ns, role, name)) fail(`${where}: a thread has no ${role} ${name ?? ''}`);
       await page.s('Page.navigate', { url: `${origin}/feed/${asking.id}` });
