@@ -432,45 +432,47 @@ function marks(e, t) {
   ];
 }
 
-/** asked is who asks the owner, and what for, as the session itself puts it; on a later post of a thread whose ask
- *  still stands (needs_by), who asks. */
-function asked(e, s, stands = false) {
-  if (!asks(e) && !stands) return null;
+/** asked is what the session asks the owner, in its own words: the list, under the "asks you" chip. */
+function asked(e) {
   const list = Array.isArray(e.needs_list) ? e.needs_list.slice(0, 20) : [];
-  return el(
-    'div',
-    { class: 'asked' },
-    el(
-      'p',
-      {},
-      'asked by ',
-      outside(s.name.slice(0, 80), 'by'),
-      ', in its own words',
-      list.length ? ':' : ''
-    ),
-    list.length
-      ? el(
-          'ul',
-          {},
-          list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300)))
-        )
-      : null
-  );
+  return list.length
+    ? el(
+        'ul',
+        { class: 'asked' },
+        list.map(n => el('li', { dir: 'auto' }, clean(n).slice(0, 300)))
+      )
+    : null;
 }
 
 /** head is a post's first line: name, handle, time, and what is marked on it. */
-function head(s, time, tags) {
+function head(s, time, tags, mark = null) {
   return el(
     'div',
     { class: 'head' },
-    el('h3', { class: 'name', dir: 'auto' }, s.name.slice(0, 80)),
-    s.who === 'session' ? sr(', a laptop session,') : null,
-    el('span', { class: 'handle' }, `@${s.handle}`),
-    el('span', { class: 'dotsep', 'aria-hidden': 'true' }, '·'),
-    time,
+    // name · handle · time · the outside-text mark: one row, the name gives way; the other marks may wrap
+    el(
+      'div',
+      { class: 'who' },
+      el('h3', { class: 'name', dir: 'auto' }, s.name.slice(0, 80)),
+      s.who === 'session' ? sr(', a laptop session,') : null,
+      el('span', { class: 'handle' }, `@${s.handle}`),
+      el('span', { class: 'dotsep', 'aria-hidden': 'true' }, '·'),
+      time,
+      mark
+    ),
     tags
   );
 }
+
+/** plainText is Markdown as the words it holds, for a preview: no marks, no link syntax, one line of spaces. */
+export const plainText = s =>
+  clean(s)
+    .replace(/```[^\n]*\n?/g, ' ')
+    .replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/(\*\*|__|\*|`|~~)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** from is the author of a post, as a session names itself: from outside, so marked. */
 const from = (e, max = 60) =>
@@ -504,7 +506,7 @@ function talk(t) {
               {},
               from(e),
               ' ',
-              el('span', { class: 'text clamp', dir: 'auto' }, clean(e.text))
+              el('span', { class: 'text clamp', dir: 'auto' }, plainText(e.text))
             )
           )
         )
@@ -540,7 +542,7 @@ function post(t) {
     if (root)
       body.push(
         el('p', { class: 'by' }, 'started by ', from(root)),
-        el('p', { class: 'text clamp', dir: 'auto' }, clean(root.text))
+        el('p', { class: 'text clamp', dir: 'auto' }, plainText(root.text))
       );
   } else if (p.e.claim)
     body.push(
@@ -577,12 +579,13 @@ function post(t) {
     el(
       'div',
       { class: 'body' },
-      head(s, open, [
-        t.needs_owner && !asks(p.e) && !stands ? chip('needs you', 'hot') : null,
-        ...marks(p.e, t),
+      head(
+        s,
+        open,
+        [t.needs_owner && !asks(p.e) ? chip('needs you', 'hot') : null, ...marks(p.e, t)],
         t.title_quoted || s.who === 'session' || t.talk ? outsideMark() : null
-      ]),
-      asked(p.e, s, stands),
+      ),
+      asked(p.e),
       body,
       talk(t)
     )
@@ -627,12 +630,16 @@ function reply(p, t, isNew) {
     el(
       'div',
       { class: 'body' },
-      head(s, when(e.time, true), [
-        s.who === 'agent' ? chip('agent') : null,
-        e.claim ? chip('about this PR') : null,
-        ...marks(e, t),
+      head(
+        s,
+        when(e.time, true),
+        [
+          s.who === 'agent' ? chip('agent') : null,
+          e.claim ? chip('about this PR') : null,
+          ...marks(e, t)
+        ],
         s.who === 'session' ? outsideMark() : null
-      ]),
+      ),
       note,
       e.claim
         ? [
@@ -644,7 +651,7 @@ function reply(p, t, isNew) {
             home ? el('a', { class: 'tolink', href: home }, 'Open the post') : null
           ]
         : [
-            asked(e, s),
+            asked(e),
             words(p, true, t),
             home ? el('a', { class: 'tolink', href: home }, 'Open in its own thread') : null
           ]
@@ -979,6 +986,14 @@ function dest() {
   );
 }
 
+/** askOf is the ask itself, for the side's list: what the session wants, in its own words. */
+const askOf = t => {
+  const list = (t.entries ?? []).find(asks)?.needs_list ?? [];
+  return list.length
+    ? el('span', { class: 'clamp ask', dir: 'auto' }, clean(list.join(' · ')).slice(0, 300))
+    : null;
+};
+
 let sideSig = null;
 
 /** counts puts what needs the owner where it shows, changing only words and only what changed: a poll never takes the
@@ -1029,11 +1044,11 @@ function counts(routed = false) {
                     { class: t.title_quoted ? 'qt clamp' : 'clamp', dir: 'auto' },
                     titleOf(t)
                   ),
+                  askOf(t),
                   el(
                     'small',
                     {},
-                    kindWord(t.kind),
-                    ' · ',
+                    t.kind === 'laptop' ? null : [kindWord(t.kind), ' · '],
                     el(
                       'span',
                       { 'data-t': Date.parse(t.last_activity_at) },

@@ -184,6 +184,8 @@ html.feed {
 .avatar[data-who="agent"] { border-width: 2px; border-radius: 50%; }
 .avatar[data-who="session"] { border: 2px dashed var(--accent-2-strong); border-radius: 50%; }
 .avatar[data-who="owner"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent-strong); border-radius: 50%; }
+.who { display: flex; align-items: baseline; gap: 0 6px; min-width: 0; max-width: 100%; }
+.who > :not(.name) { flex: none; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; color: var(--text-muted); font: var(--type-body-sm); }
 .name { font: 600 15px/24px var(--font-sans); color: var(--text); min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
 .handle { color: var(--text-muted); }
@@ -199,11 +201,8 @@ html.feed {
 .tag.hot { color: var(--accent-2-strong); background: var(--accent-2-soft); border-color: var(--accent-2-strong); }
 .tag.hot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--accent-2-strong); }
 .tag.fix { color: var(--accent-strong); border-color: var(--accent-strong); }
-.asked { margin-bottom: 4px; font: var(--type-body-sm); }
-.asked p { color: var(--accent-2-strong); font: var(--type-label); line-height: 20px; }
-.asked q.by { color: inherit; }
-.feed .asked .andmore { list-style: none; color: var(--text-muted); }
-.feed .asked ul { list-style: disc; margin: 2px 0 4px; padding-left: 20px; }
+.feed ul.asked { list-style: disc; margin: 2px 0 4px; padding-left: 20px; font: var(--type-body-sm); }
+.side .ask { display: block; color: var(--text); font: var(--type-body-sm); }
 .feed a.tag { position: relative; z-index: 1; min-width: 28px; text-decoration: none; }
 .feed a.tag::after { content: ""; position: absolute; inset: -14px -8px; } /* a finger's worth */
 
@@ -211,14 +210,12 @@ html.feed {
 .text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; unicode-bidi: isolate; }
 .subject { font-weight: 600; overflow-wrap: anywhere; unicode-bidi: isolate; }
 q.subject { color: var(--text); }
-.feed q { quotes: "\201C" "\201D"; }
+.feed q { quotes: none; }
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .thread .clamp { -webkit-line-clamp: 8; line-clamp: 8; }
 q.by { unicode-bidi: isolate; color: var(--text-muted); overflow-wrap: anywhere; }
 /* words from outside in a system sentence: framed apart, so that they never read as the system's */
-.qchip { color: var(--text); font-style: italic; text-decoration: underline dotted var(--edge-strong); text-underline-offset: 3px; unicode-bidi: isolate; overflow-wrap: anywhere; word-break: break-word; }
-.qchip::before { content: "\201C"; color: var(--text-muted); font-style: normal; }
-.qchip::after { content: "\201D"; color: var(--text-muted); font-style: normal; }
+.qchip { color: inherit; unicode-bidi: isolate; overflow-wrap: anywhere; word-break: break-word; } /* outside words read as plain text: the card's one tag is the mark */
 .qchip.subject { font-weight: 600; }
 .qchip.by { font-weight: 400; }
 /* from outside: X's quoted post, sunken as the strategy view's log */
@@ -343,8 +340,8 @@ kbd { padding: 0 5px; font: var(--type-metric); border: 1px solid var(--edge-str
   .feed #pill { border-radius: 22px; }
   .tags { flex-basis: 100%; }
   /* a chip that links is a finger's width and height: the box grows, the line does not */
-  .feed a.tag { display: inline-flex; align-items: center; min-height: var(--btn); margin-block: -13px; padding-inline: 10px; }
-  .feed a.tag::after { inset: 0; }
+  .handle { display: none; }
+  .feed a.tag::after { inset: -14px -10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .feed :is(button, .chip, #tabs a, .post, .ref) { transition: background-color var(--dur-press) ease-out, border-color var(--dur-press) ease-out, box-shadow var(--dur-press) ease-out; }

@@ -11,6 +11,7 @@ import {
   linkOf,
   nearest,
   nest,
+  plainText,
   posts,
   rel,
   route,
