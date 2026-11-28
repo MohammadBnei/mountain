@@ -246,7 +246,8 @@ func (w *feedWire) Replay(ctx context.Context, fn func(feed.Raw)) error {
 
 func (w *feedWire) Close() error { return w.s.Close() }
 
-// The reads. Owner only: routeTable registers them closed, so the gate every other closed route has answers first.
+// The reads. Owner only: routeTable registers them closed, so the gate every other closed route has answers first; the
+// machine principal reads them too (machine.go), for the game's owner-only forward.
 
 // GET /api/feed and GET /api/feed/{id}. A thread is {id, kind, title, title_quoted, state, opened_at, last_activity_at,
 // needs_owner, entries, links}; the list carries only its preview (of the newest event's entries but claims, the system text, else the

@@ -197,7 +197,8 @@ drawn red. That mismatch is drift, and often the most useful thing to see.
   - In infra-bootstrap, `mountain-gate` narrows to `platform-admins`.
 - **One machine principal (R12, slice 4e1).** The game reads the town through `atlas-game`, an authentik service
   account (infra-bootstrap ADR-0068), never a person's session.
-  - Only `GET /api/graph` and `GET /ws` admit its bearer token; every other gated route answers it 401.
+  - Only the routes in `machineRoutes` (`cmd/atlas/machine.go`: the town's `GET /api/graph` and `GET /ws`, the telemetry
+    reads, the feed reads) admit its bearer token; every other gated route answers it 401.
   - A request carrying `Authorization` is judged by it alone, never by a cookie too.
   - The token is checked offline, as the bridge checks its clients (ADR-0066): RS256 only, decided before any key is
     used, against the pinned certificate (`MOUNTAIN_MACHINE_CERT`, one or more during a rotation), never a JWKS

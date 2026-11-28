@@ -23,7 +23,7 @@ What exists today (ukubi-game main db56ee51, mountain main 5fd2cc7, infra-bootst
   plus a websocket (`cmd/atlas/main.go:250-259`); mountain has no protobuf.
 - The browser does not reach atlas. The game's server reads it with a machine token that never reaches the page
   (ukubi-game `cmd/game/main.go:151`), and the machine principal may read only `GET /api/graph` and `GET /ws`
-  (mountain `cmd/atlas/machine.go:46`).
+  (mountain `cmd/atlas/machine.go:46`; since then also the telemetry and feed reads, `machineRoutes`).
 - agent-fleet core already answers some telemetry for fleet (`QueryLogs`, `QueryMetrics` in its dashboard proto) and
   may reach Prometheus and Loki (the same policy, :80-90). That is fleet's backend, for fleet's own views; it is not
   the joined, per-subject source this record needs.
