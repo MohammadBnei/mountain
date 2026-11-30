@@ -10,11 +10,11 @@ Decision G-01 (`../06-roadmap/decisions.md`): one continuous land, 10 to 20x tod
 
 ## How the land's size scales
 
-- `land.Build` (`internal/land/land.go:848`) takes a `Disc`. `Disc.R` is the radius, `Disc.Zones` are radius bands, `Disc.At` is each building's place. `scaleDisc` and `snapDisc` fit it to the hexes.
+- `land.BuildCtx` (`internal/land/land.go:848`; `Build` at `:836` wraps it) takes a `Disc`. `Disc.R` is the radius, `Disc.Zones` are radius bands, `Disc.At` is each building's place. `scaleDisc` and `snapDisc` fit it to the hexes.
 - Hexes follow the area: about 11,000 hexes at 1x, 109,000 at 10x. Chunks are 8 by 8 hexes (`chunkN`, `read.go:21`).
 - There is no `town/disc.go` in this repo any more. The disc is data: the dense fixture `cmd/game/websrc/world-land.dense.json` (76 buildings, 35 supply roads, `r` 54.66).
 - Spike S2 built its "2x disc" by doubling the radius (so 4x the hexes) and tiling four turned copies of the buildings. `internal/space/bench_test.go` keeps that as `doubled()`.
-- L0 does the same for any area multiple k: radius and every place times sqrt(k), k copies of the buildings turned 360/k degrees, zones scaled. Density stays the same. Villages stay as served, because their hex lists cannot be scaled; nothing in the build reads them at scale, so the cost is not hidden.
+- L0 does the same for any area multiple k: radius and every place times sqrt(k), k copies of the buildings turned 360/k degrees, zones scaled. Density stays the same. Villages stay as served, because their hex lists cannot be scaled; l0prof passes no placed buildings (the fixture has none), the same setup as `doubled()`, so placed-building cost is not in these numbers.
 - So S2's "4x hexes, 1.7 s" is k = 4 here, and it measures 1.27 s on this run.
 
 | Area | Hexes | Chunks | Decor items | Houses | Halls |
@@ -58,10 +58,10 @@ Hexes grow 9.9x from 1x to 10x. A linear build would take about 1.3 s at 10x. It
 | law 2 nav graph, jumps (`BuildNav`) | 20 | 43 | 86 | 239 |
 | nav graph, walk-only | 19 | 42 | 83 | 230 |
 | nav graph, coarse (rider's level) | 6.2 | 14.8 | 31.9 | 101 |
-| `CheckReach` (both graphs, all targets) | 22 | 43 | 87 | 237 |
+| `CheckReach` (rebuilds the jump graph; the walk graph only for on-foot targets, none here) | 22 | 43 | 87 | 237 |
 | BFS from spawn on the built graph | 0.2 | 0.5 | 1.4 | 2.7 |
 
-Law 2 holds on every size: 113, 218, 428 and 1,048 targets, none unreachable.
+Law 2 holds on every size: 113, 218, 428 and 1,048 land targets (`LandTargets`; the realm's lair targets are not included), none unreachable.
 
 ## Memory
 
@@ -114,7 +114,7 @@ Estimates, not measured:
 - **Nav component graph.** A `u16` component id per walkable hex is 0.22 MB raw, about 30 kB gzip after run-length. The component edges (stairs, bores, ramps, cave mouths: 270 halls, about 1,000 connectors at 10x) are some 30 kB. The `NavGraph` itself is not shipped: it is 15 MB resident and 240 ms to rebuild.
 - **Whole artifact at 10x:** about 3.3 MB over the wire (3.1 chunks, 0.1 pyramid, 0.05 nav, index as is; the index wants a binary form, 440 kB of JSON is 250 bytes a chunk). About 12 MB raw. At 20x, double it.
 
-## The realm's resident land in flat arrays
+## The realm's resident land in flat arrays (estimate)
 
 Per hex, flat: level `i8`, kind `u8`, turn `u8`, mask `u8`, model `u16`, feature `u8`, drop `f32`: 11 bytes. Add nav arrays (`nb` 6 x `i32`, xz 2 x `f32`, jump and double-jump bits, floor flags: about 40 bytes) and a decor index (4 bytes a hex plus 4 a item). Per item: 6 `f32` (24 bytes).
 
@@ -158,8 +158,8 @@ Bake in CI, load at runtime, never build in the realm or the page. Even unfixed,
    - the near chunks, streamed by distance as the startup stream does;
    - the nav component ids, in flat arrays, resident for the whole land (about 11 MB);
    - the stepping physics' `Relief` and the decor collider index, per chunk, built on chunk load;
-   - the fine rider route (`Router.Route`), local to the player, never the whole land.
-4. **Drop from the runtime:** the `NavGraph` (15 MB, 240 ms), `BuildNav` and `CheckReach`. Run them in CI only, per bake; a wrong answer fails the bake.
+   - the fine rider route (`Router.Route`), the fine window only; its coarse graph (`newCoarse`, `physics/coarse.go:51`, built with `BuildNav`: 101 ms at 10x) stays, its arrays baked and loaded into the flat nav arrays above.
+4. **Drop from the runtime:** the fine `NavGraph` (15 MB, 240 ms) and `CheckReach`; `BuildNav` runs at runtime only for the coarse graph, from baked arrays (rec. 3). **Proposal: amends W6-e.** Law 2 moves from the realm's land build to the CI bake: a bake that fails it ships nothing, and the realm keeps the last good baked version. It needs a new `decisions.md` row (L3-a) when L3a is built.
 5. **Fast preview path** for authoring: build at 1x or 2x (about 0.4 s) on the same code. The 1x land is a valid slice of the big one only if it uses the same seed and scaling; check that in L3a.
 
 ## Open questions
