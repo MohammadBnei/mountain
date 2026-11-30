@@ -1,6 +1,8 @@
 # sim-world and placement build plan
 
-**Status.** Draft 2026-11-15, for owner approval. It sequences the two ADRs (`../04-architecture/sim-world.md`,
+**Status.** Draft 2026-11-15, for owner approval. As of 2026-11-30: W1 to W3, W5, W5b, W7, T1, T2 and O1 landed; W6
+landed in part (fight and mobs in `internal/sim`); W4 is open for roads only (W4-e). W8 is replaced by the M lane of
+"Program 2026-11-30" below, which the owner validated on 2026-11-30 (rows G-01 to G-20 in `decisions.md`). It sequences the two ADRs (`../04-architecture/sim-world.md`,
 `../04-architecture/placement.md`) and their doubt rounds (`../05-doubt/`). The owner confirmed: no solo mode (the
 laptop runs the realm), pure ranked generators rewritten incrementally, keep-last-good on a derived collision, a
 layered nav graph, and the composer on the server only.
@@ -203,16 +205,8 @@ Each spike writes `07-spikes/<name>.md` with its numbers. The plan is adjusted b
 
 ## W8 · Input replay
 
-- **First, the two-phone race and PvP test,** which settles bet 2 of `sim-world.md`.
-- **The rest:**
-  - a fixed client step and tick-stamped inputs;
-  - rewind and replay;
-  - substeps or swept contact for bikes and ships;
-  - a lag-compensation rule;
-  - `ResolveFall`'s pose check goes.
-- **Proof:** a replay golden (the same inputs give the same state on the page and in the realm), and the two-phone
-  test.
-- **Owner check:** a race and a duel on two phones.
+Replaced 2026-11-30 by the M lane of "Program 2026-11-30" below (decision G-02 supersedes W8-a). The two-phone test
+becomes the shadow test (`shadow-test.md`).
 
 ## O1 · Traces where time goes (after W3; owner, 2026-11-15)
 
@@ -266,3 +260,111 @@ The real dependencies (owner, 2026-11-15: phases need not wait on each other unl
 | W8 | W1, W6 and T1 | C |
 
 Each phase is its own PR; the second of two overlapping PRs rebases.
+
+## Program 2026-11-30 · desktop games on a solid foundation
+
+**Why.** The mechanics exist (four classes, combat, mobs, build, the bike, mantle, slide and roll, parties, voice), but
+there is nowhere to play for real. Desktop (mouse and keyboard, or a gamepad) gets three action modes; mobile comes
+later, leaning turn-based. The realm only clamps client poses today (`physics.Step` has no caller in
+`internal/realm`; poses are checked by `ResolveFall`), so honest races and scores need server-stepped movement first.
+The owner chose foundation first: no greybox prototype before it.
+
+**The three modes.**
+- **Tower Trials** (platformer): scored climbing courses as data; co-op through shared checkpoints; no rope physics.
+- **Wave Pit** (co-op hack-and-slash): a party of 2 to 4 in an open-disc zone, no instance; waves, a boss every fifth
+  wave, revive.
+- **Boulevard Circuit** (bike race): laps with checkpoints, kickers and rails; time trial with ghosts, then live PvP,
+  no bike-to-bike collision.
+
+Decisions G-01 to G-20 in `decisions.md` hold the why of each choice below.
+
+### Step 0 · Docs (this page)
+
+`sim-world.md` amended (bet 1, 60 Hz, input replay, kept pieces, ship and interiors, the no-sharding line), this
+program, the G rows, `shadow-test.md`. ADR contradictions fixed in the same change: interiors shared against the pose
+claim, the ship simulated against the declared leave, and the "two-phone" lines.
+
+### Step 1 · Network probe (no build)
+
+RTT, jitter and loss on today's WebSocket and clock, from two real home networks; 20 Hz melee feel. It sizes the M3
+input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. Runs in parallel with M0a.
+
+### M lane · Movement (one lane: every item touches `world-view.ts`)
+
+- **M0a Safety net.** Bits traces (ship, lunge, hop, knock), live-dt feel traces, the phone WASM bench, the WASM byte
+  budget raised to about 345 KB (today 324,707 of 330,000 B); dist rebuilt in each PR that grows it. No behaviour
+  change.
+- **L2 Relief** (prereq of M3). The relief bake (`land/relief.go`, `relief_baked.go`) extends to road and river tiles;
+  `Step` reads `hex.Relief`; `Input.Relief` goes; bits-golden relief cases (G-06).
+- **M0b Inputs.** Leap, slow and roll become `Input` fields, with a bits case each; `RIDES` deduplicated; empty
+  `people` in the predicted `Step`. Re-bless the goldens in one commit.
+- **M1 Client split.** `world-realm.ts` splits into transport, remotes (rider and mob interpolation) and feature
+  clients. Client only; before M2, since both touch `sendMove`.
+- **M2 Phase A.** M2a extracts the mover at the same dt; M2b runs it at 60 Hz with render interpolation behind a flag;
+  M2c turns every pose mover into an input producer (G-19). Still pose claims. Playtest P2: a blind A/B of the feel.
+- **M3 Phase B.** M3a: the wire `Input` and a capability bit. M3b: the realm's 60 Hz movement clock inside the 20 Hz
+  tick (3 steps per `once()`, counted in ticks), the teststep `advance` at 60 Hz, full rider state in `StateHash`, a
+  bench budget for N riders under one lock. M3c: the shadow step, the input buffer with repeat-last, the divergence
+  log, client time dilation, the tick history, and the OTLP metrics and alerts (tick and step p99 per instance,
+  divergence, correction size, reconciles, underruns, dilation, bytes per player, drains, land load, `Reserve`
+  failures, page counters). M3d: `stepTick` and `ackTick`, remote interpolation on server time. The replay golden
+  lands in M3.
+- **Shadow test** (`shadow-test.md`). Gates M4; W8-lite if it fails.
+- **M4 Phase C.** Authority for foot and bike on open land, lenient reconciliation, the combat rules (G-07);
+  `ResolveFall`'s check goes.
+- **M5 Later.** The ship, interiors and tunnels, each behind a per-space flag.
+- **M6 Cleanup.** Delete the claim path, the A/B/C flags and the old-page path; authority spaces refuse old pages.
+
+### F lane · Host and instances (server)
+
+- **F1** `Reserve` at accept plus the inventory snapshot, through one shared `atomic.Pointer` snapshot helper that F4
+  reuses. `Reserve` is released on an Append failure (fault test); append-before-apply stays.
+- **F2** Decouple realm deploys: compare the built `/app` binary's sha256, pin the golang image by digest, a CI smoke
+  against the previous web dist, an update notice in `preStop`.
+- **F3** Social out of the realm (G-10, G-11). F3a removes the far-list block filter (`delta.go:129`) now; F3b a fake
+  host and the ~55 social tests on it; F3c the lock split and the per-session outbox; F3d erasure by pseudonym map
+  (G-12), after F1. Backup retention written down.
+- **F4** Per-instance step under the one lock: the input queue, the instance epoch, host-routed crossings. F4 owns the
+  tick body; M3b and F5 rebase on it.
+- **F5** Sim filters and masks (G-09). Needs F4 only; parallel to M3 and M4.
+- **F7** Goroutines per instance only on measured contention.
+- Capacity: memory and CPU limits from L0 and the M3b bench with 2× headroom (today 50m CPU, 512Mi). Drains capped
+  at one old version (G-18).
+
+### L lane · Big land
+
+- **L0** Profile spike: the land build per stage at 1×, 2× and 4×, and one 10× build for time and memory.
+- **L1a** Stage `landPath` segments rewritten to village id plus shape-local hex (`internal/land/ranks.go`,
+  `stage.go` `Find`); proves no persisted id breaks. **L1b** decor ids (W4-c's open call), a prereq of G4.
+- **L3a** A short spec first (store, key, fixture land, cache), then the CI bake checked against the runtime build.
+  The bake runs only when its inputs change, cached by input hash; 10× tests and benches nightly; a 1× crop per PR.
+  **L3b** The realm and the space server consume the artifact (G-17); `rebuild` and the on-demand pack cut go; after
+  F4. **L3c** Nav, the coarse router and spawn placement go chunk-local.
+- **L4** Client streaming: a byte-budget LRU with hysteresis, the pyramid for the minimap and strategy, the live layer.
+- **L5** Grow the land 10 to 20× (desktop only). Wild-land anchoring for courses before L5.
+
+### G lane · Run layer and games
+
+- **G1a** The tower geometry generator (own PR, law 1).
+- **G1** Tower Trials, unscored, on L1a anchors: courses in a new `course.go` (G-14), loaded at start, reloaded on the
+  land poll; the course respawn intent (G-16); CI checks anchors exist and the spawn reaches gate 1. Playtest P1: three
+  courses with medal times, replayed at least 3 times a session.
+- **G2** Wave Pit, unscored, after F5: the wave director in the sim, revive through `downPolicy`, mob knockback on
+  riders sized here.
+- **G3** The run judge, `run.finished` and boards (G-13), shared checkpoints, the PB ghost (G-15), finish on a draining
+  instance (folds W7-b). First on Tower Trials; judges capable participants only. Needs M4, F5 and F3d. Playtest P4:
+  the first scored night. Retention: medal times in course files, best wave per party and class, PB and friend-ghost
+  delta.
+- **G4** Boulevard Circuit: the closed-loop track generator, laps, live PvP. After G3 and L1b. Playtest P5: a live race
+  with 4 or more friends, HUD order from the server.
+
+### Critical path
+
+Docs, then the probe in parallel with M0a, then L2, then M0b, then M1 and M2a to M2c (F1, F3 and F4 in parallel),
+then M3a to M3d with the replay golden, then the shadow test, then M4 (F5 in parallel), then G3 on Tower Trials (G1
+lands earlier on L1a), then G4.
+
+### Out of scope
+
+Mobile (including tap-to-walk routes), anti-cheat for strangers beyond what server-stepped inputs give, rewards,
+lobby and countdown UX (decided at build), multi-world services (G-20 keeps the door open), live terrain edits.
