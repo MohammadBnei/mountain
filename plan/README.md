@@ -56,5 +56,5 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `03-interview/` | Owner interview rounds 1-4 and scenarios | history |
 | `04-architecture/` | One ADR each: `ui-core.md` (approved 2026-11-14), `sim-world.md`, `placement.md`, `tests.md`, `ui-data.md`, `charter.md` | see each file's Status line |
 | `05-doubt/` | One fresh doubt round per architecture file | history |
-| `06-roadmap/` | The build phases and their decision records (`ui-core-build.md`, `sim-world-build.md`, `hud-build.md`, `s8-characters.md`, `decisions.md`) | per-file; merged work noted in each; `sim-world-build.md` is draft; its "Program 2026-11-30" and `shadow-test.md` are validated |
+| `06-roadmap/` | The build phases and their decision records (`ui-core-build.md`, `sim-world-build.md`, `shadow-test.md`, `hud-build.md`, `s8-characters.md`, `decisions.md`) | per-file; merged work noted in each; `sim-world-build.md` is draft; its "Program 2026-11-30" and `shadow-test.md` are validated |
 | `07-spikes/` | Spikes (placement, navigation, visual, test safety) | history |

@@ -2,7 +2,7 @@
 
 **Status.** Draft 2026-11-15, for owner approval. As of 2026-11-30: W1 to W3, W5, W5b, W7, T1, T2 and O1 landed; W6
 landed in part (fight and mobs in `internal/sim`); W4 is open for roads only (W4-e). W8 is replaced by the M lane of
-"Program 2026-11-30" below, which the owner validated on 2026-11-30 (rows G-01 to G-20 in `decisions.md`). It sequences the two ADRs (`../04-architecture/sim-world.md`,
+"Program 2026-11-30" below, which the owner validated on 2026-11-30 (rows G-01 to G-21 in `decisions.md`). It sequences the two ADRs (`../04-architecture/sim-world.md`,
 `../04-architecture/placement.md`) and their doubt rounds (`../05-doubt/`). The owner confirmed: no solo mode (the
 laptop runs the realm), pure ranked generators rewritten incrementally, keep-last-good on a derived collision, a
 layered nav graph, and the composer on the server only.
@@ -193,7 +193,7 @@ Each spike writes `07-spikes/<name>.md` with its numbers. The plan is adjusted b
 
 ## W7 · Spaces
 
-- One realm instance per (space, version), each with its own tick, lock, bodies and mobs, and the old one drains.
+- One realm instance per (space, version), each with its own tick, bodies and mobs (one lock, W7-a), and the old one drains.
 - Interiors and the underside become shared instances (payloads), with their own colliders.
 - Snapshots become binary deltas: interest filtering for bodies, and strategy interest by zoom (units grouped per hex
   or region at map scale).
@@ -257,7 +257,7 @@ The real dependencies (owner, 2026-11-15: phases need not wait on each other unl
 | W4 | W2 (the ranks) | B |
 | W7 | W3 (space versions) | B |
 | T2 | W3 and T1 | C |
-| W8 | W1, W6 and T1 | C |
+| W8 | replaced by the M lane (Program 2026-11-30) | C |
 
 Each phase is its own PR; the second of two overlapping PRs rebases.
 
@@ -276,7 +276,7 @@ The owner chose foundation first: no greybox prototype before it.
 - **Boulevard Circuit** (bike race): laps with checkpoints, kickers and rails; time trial with ghosts, then live PvP,
   no bike-to-bike collision.
 
-Decisions G-01 to G-20 in `decisions.md` hold the why of each choice below.
+Decisions G-01 to G-21 in `decisions.md` hold the why of each choice below.
 
 ### Step 0 · Docs (this page)
 
@@ -294,7 +294,7 @@ input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. R
 - **M0a Safety net.** Bits traces (ship, lunge, hop, knock), live-dt feel traces, the phone WASM bench, the WASM byte
   budget raised to about 345 KB (today 324,707 of 330,000 B); dist rebuilt in each PR that grows it. No behaviour
   change.
-- **L2 Relief** (prereq of M3). The relief bake (`land/relief.go`, `relief_baked.go`) extends to road and river tiles;
+- **L2 Relief** (prereq of M3). The relief bake (`internal/land/relief.go`, `relief_baked.go`) extends to road and river tiles;
   `Step` reads `hex.Relief`; `Input.Relief` goes; bits-golden relief cases (G-06).
 - **M0b Inputs.** Leap, slow and roll become `Input` fields, with a bits case each; `RIDES` deduplicated; empty
   `people` in the predicted `Step`. Re-bless the goldens in one commit.
@@ -321,7 +321,7 @@ input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. R
   reuses. `Reserve` is released on an Append failure (fault test); append-before-apply stays.
 - **F2** Decouple realm deploys: compare the built `/app` binary's sha256, pin the golang image by digest, a CI smoke
   against the previous web dist, an update notice in `preStop`.
-- **F3** Social out of the realm (G-10, G-11). F3a removes the far-list block filter (`delta.go:129`) now; F3b a fake
+- **F3** Social out of the realm (G-10, G-11), with the host-owned presence fact. F3a removes the far-list block filter (`delta.go:129`) now; F3b a fake
   host and the ~55 social tests on it; F3c the lock split and the per-session outbox; F3d erasure by pseudonym map
   (G-12), after F1. Backup retention written down.
 - **F4** Per-instance step under the one lock: the input queue, the instance epoch, host-routed crossings. F4 owns the
@@ -335,7 +335,8 @@ input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. R
 
 - **L0** Profile spike: the land build per stage at 1×, 2× and 4×, and one 10× build for time and memory.
 - **L1a** Stage `landPath` segments rewritten to village id plus shape-local hex (`internal/land/ranks.go`,
-  `stage.go` `Find`); proves no persisted id breaks. **L1b** decor ids (W4-c's open call), a prereq of G4.
+  `internal/stage/stage.go:128` `Find`); proves no persisted id breaks. **L1b** stable decor ids for course anchors:
+  reopens W4-f (decor anonymous), an owner call before G4.
 - **L3a** A short spec first (store, key, fixture land, cache), then the CI bake checked against the runtime build.
   The bake runs only when its inputs change, cached by input hash; 10× tests and benches nightly; a 1× crop per PR.
   **L3b** The realm and the space server consume the artifact (G-17); `rebuild` and the on-demand pack cut go; after
@@ -360,7 +361,7 @@ input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. R
 
 ### Critical path
 
-Docs, then the probe in parallel with M0a, then L2, then M0b, then M1 and M2a to M2c (F1, F3 and F4 in parallel),
+Docs, then the probe in parallel with M0a, then L2, then M0b, then M1 and M2a to M2c (F1, then F3, then F4, beside the M lane),
 then M3a to M3d with the replay golden, then the shadow test, then M4 (F5 in parallel), then G3 on Tower Trials (G1
 lands earlier on L1a), then G4.
 

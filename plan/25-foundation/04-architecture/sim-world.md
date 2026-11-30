@@ -2,7 +2,7 @@
 
 Status: proposed 2026-11-15, after an architect round and one doubt round (`../05-doubt/sim-world.md`). The owner said
 yes to writing it; approval is pending the reviewed page. Amended 2026-11-30 by the desktop games program
-(`../06-roadmap/sim-world-build.md`, rows G-01 to G-20 in `../06-roadmap/decisions.md`): a baked land artifact
+(`../06-roadmap/sim-world-build.md`, rows G-01 to G-21 in `../06-roadmap/decisions.md`): a baked land artifact
 replaces the build in the realm, movement steps at a fixed 60 Hz, input replay is full W8 with lenient
 reconciliation, player-built pieces stay, and ship and interiors join authority later.
 
@@ -54,7 +54,7 @@ package runs every mover in the realm; the page runs its `Step` to predict its o
   snapshot is pinned in git as a bake input (the Pins panel PR, W2-b). CI builds it whole once per land version
   (amended 2026-11-30, G-01) and cuts it into chunks: the existing binary `WriteHex` form (`internal/land/wire.go`), one file per
   chunk, cached forever. Chunk ids are per space version (whole-space stages touch every chunk; `placement.md` F12). The client streams chunks and no longer builds
-  land. Decor node ids become (chunk, index).
+  land. Decor node ids become (chunk, index) (open: L1b; course anchors use village id plus shape-local hex, G-14).
 - **Spaces in the realm.** One instance per (space, version), each stepping its own state (one realm lock, W7-a), loaded
   while someone is in it or strategy watches it. A new version starts a new instance; the old one drains. The welcome
   names the version; a portal admits to a version the page holds or can fetch. Interiors and the underside become
@@ -93,7 +93,7 @@ package runs every mover in the realm; the page runs its `Step` to predict its o
 ## Order
 
 1. **Proof of determinism:** Exp, Hypot, the wider lint, the gc-against-WASM golden.
-2. **The placement stage and the server-built land:** the composer, the laws and the first slice of `placement.md`
+2. **The placement stage and the server-built land** (now CI-baked, G-01): the composer, the laws and the first slice of `placement.md`
    (massifs and roads as generators, the stepper reading pins instead of the log);
    `WriteHex` chunks and the strategy overview by content id, the client
    streams instead of building. The town page and old layout retire.
