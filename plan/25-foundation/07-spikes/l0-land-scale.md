@@ -81,7 +81,7 @@ Three stages are quadratic. They are the same bug in three shapes: a linear scan
 
 1. **tunnels (4.9 s of 8.5 s at 10x, 146x for 9.9x hexes).** `stageTunnels` (`tunnel.go:80`):
    - `borePath` (`tunnel.go:233`) is a breadth-first flood through every land hex between two halls, on a `map[cell]cell`. It floods the whole disc-shaped area out to the target, not a corridor. Bores grow with k and so does their length (the land grows by sqrt(k)), so the work grows with k squared. It runs again when the pits bent the way (`tunnel.go:164`). The CPU profile at 10x puts 1.38 s of 3.2 s of sampled build time here, plus the map traffic.
-   - The halls loop walks every kept pit cell for every hall (`tunnel.go:138`): halls times pit cells.
+   - The halls loop walks every kept pit cell for every hall (`tunnel.go:126`): halls times pit cells.
    - `padCell` (`tunnel.go:98`) scans all pads for each hall and each bore.
 2. **`padGap` and `gapOf` per hex.**
    - `padGap` (`hex.go:635`) loops every pad. It is called for every hex in `massifBlocked` (`massif.go:165`), for every hex in `plotsOf` (`hex.go:741`, 94% of that stage's CPU) and for field hexes (`hex.go:805`).
