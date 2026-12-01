@@ -21,6 +21,7 @@ func sessPost(seq int64, n int, m int, text string, extra map[string]any) Raw {
 // few posts.
 func postFeed(t *testing.T, postCap int) *Feed {
 	f := New(100, 1<<30)
+	f.now = func() time.Time { return at(10) } // the posts are dated at t0: the wall clock would age their asks out
 	for i := 0; i < 100; i++ {
 		f.Ingest(alertRaw(int64(1000+i), "firing", fmt.Sprintf("fp%d", i), sa, 0, i, ""))
 	}
