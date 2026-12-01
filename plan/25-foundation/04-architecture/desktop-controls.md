@@ -27,7 +27,7 @@ its tap controls. The owner's picks:
    one target.
 3. **Interact.** Proximity. The thing nearest the body within reach gets the prompt, and E acts. When several are in
    reach, the one nearest the screen centre wins, so the player turns the camera to choose.
-4. **Skills.** 1, 2 and 3 are skills, R is the ultimate. Shift is the roll.
+4. **Skills.** 1 and 2 are skills (3 is kept for a third skill; none exists yet), R is the ultimate. V is the roll.
 5. **Build.** B toggles a build mode: a hammer in hand and a ghost piece at the camera's aim. LMB places, R rotates,
    1 to 9 or the wheel picks a piece, RMB or Esc exits. Combat keys are off in build mode. E hold still gathers the
    nearest node outside build mode.
@@ -43,18 +43,19 @@ its tap controls. The owner's picks:
 | WASD | move (run by default) | steer | W/S thrust |
 | Space | jump (double jump) | hop | up |
 | C | crouch / slide | - | down |
-| Shift | roll (movement only) | boost, with a cost | boost, with a cost |
+| V | roll (movement only) | - | - |
+| Shift | - | boost, with a cost | boost, with a cost |
 | LMB | attack / combo (soft snap) | - | fire |
 | RMB | aim / skill 1 | - | - |
 | Q | lock-on | - | lock-on |
-| 1 2 3 | skills | - | - |
+| 1 2 | skills (3 kept for a third skill) | same | same |
 | R tap | ultimate | - | - |
 | R hold | Tower Trials course respawn | - | - |
 | E tap | act on the nearest thing | same | same |
 | E hold | the prompted thing's hold verb: a channel (gather, revive), or the radial when it has several verbs | same | same |
 | F tap / hold | mount or dismount / ride wheel | same | same |
 | B | build mode | - | - |
-| Alt hold, or backtick toggle | free cursor | same | same |
+| Alt hold | free cursor | same | same |
 | Enter | chat | same | same |
 | Tab | overview (unchanged) | same | same |
 | Esc | release the lock, pause menu | same | same |
@@ -65,6 +66,10 @@ Notes on the table:
   the Rogue's skill and guard stays the Knight's (G-24). No class is rebalanced.
 - Shift on a ride is a boost above full speed, with a meter or cooldown (G-23). Letting go of W coasts; there is no
   cruise or slow key on desktop. The owner may revisit this.
+- The Windows check (owner, 2026-12-01, one Chromium browser): holding Alt kept the lock and the focus, so Alt is the
+  cursor key. Five Shift presses opened Sticky Keys, which took the focus and dropped the lock, so the roll's default
+  is V and Shift stays bindable. The owner closed the key question there: no Firefox run, and players rebind any key
+  in the Controls panel. The original line follows.
 - Alt is the default cursor key if `preventDefault` on Alt holds in the Windows spike (Chrome and Firefox). If it does
   not, the backtick key toggles the cursor instead.
 - The double-tap rolls are removed. Digit1 to 3 are open to rebinding. The stale `COMMAND_LETTERS` go.
