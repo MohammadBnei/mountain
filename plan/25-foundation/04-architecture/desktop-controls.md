@@ -69,10 +69,8 @@ Notes on the table:
 - The Windows check (owner, 2026-12-01, one Chromium browser): holding Alt kept the lock and the focus, so Alt is the
   cursor key. Five Shift presses opened Sticky Keys, which took the focus and dropped the lock, so the roll's default
   is V and Shift stays bindable. The owner closed the key question there: no Firefox run, and players rebind any key
-  in the Controls panel. The original line follows.
-- Alt is the default cursor key if `preventDefault` on Alt holds in the Windows spike (Chrome and Firefox). If it does
-  not, the backtick key toggles the cursor instead.
-- The double-tap rolls are removed. Digit1 to 3 are open to rebinding. The stale `COMMAND_LETTERS` go.
+  in the Controls panel.
+- The double-tap rolls are removed. The digits are open to rebinding. The stale `COMMAND_LETTERS` go.
 - A kept-or-freed table for H, N, M, Z, P, `\`, ?, Y/N, T, G, V and X is written in the M2c PR, so no key is lost by
   accident.
 - Gamepad homes for roll, aim and lock are proposed in the M2c PR and shown to the owner before that PR merges, so
@@ -101,8 +99,8 @@ Notes on the table:
 - **Crosshair plus RMB to interact.** It clashes with the aim and skill on RMB.
 - **A camera that steers the rides.** Odd for a bike, and the ship's mouse steering is loved.
 - **Click-to-fly on the ship.** LMB fire replaces it.
-- **Shift as dodge with invulnerability.** It would move a class skill into a movement key. Owner B: Shift is the
-  existing roll.
+- **Shift as dodge with invulnerability.** It would move a class skill into a movement key. Owner B: the roll stays
+  today's `roll` input, on V.
 
 ## Consequences
 
@@ -120,7 +118,7 @@ Notes on the table:
 - Phone controls, apart from the Speed button becoming the ride boost (G-23).
 - Gamepad mapping beyond the roll, aim and lock homes proposed in M2c. It is derived 1:1 later and shown to the owner before building.
 - Combo timing and hit-stop (slice B, part of M4).
-- Key rebinding beyond what exists today, apart from the opened Digit1 to 3 and mouse buttons.
+- New rebinding features (mouse buttons in the binding list, profiles). Every existing key row stays rebindable.
 
 ## Browser constraints
 
@@ -133,10 +131,10 @@ Notes on the table:
 - `unadjustedMovement: true` can throw `NotSupportedError`. Retry without it.
 - Keyboard Lock works only in fullscreen and only in Chromium, so Ctrl+W, Ctrl+T and Ctrl+Tab stay with the browser.
 - Do not bind F1, F5, F11 or F12. `preventDefault` on Tab and Space, and cancel `contextmenu` for RMB.
-- Alt on Windows Firefox focuses the menu bar. `preventDefault` on keydown and keyup, and verify.
-- Windows Sticky Keys can trigger on five Shift presses. The spike tests it. If it triggers, the default roll moves
-  and Shift stays bindable.
-- The first step of the build is a Windows spike on Chrome and Firefox: Alt `preventDefault`, then Sticky Keys.
+- Alt on Windows Firefox can focus the menu bar. `preventDefault` on keydown and keyup. Not checked in Firefox (owner
+  closed the question; a player who hits it rebinds the cursor key).
+- Windows Sticky Keys triggers on five Shift presses (the check, 2026-12-01), so no default taps Shift: the roll is on V.
+- The Windows check ran first (2026-12-01, see the key map notes).
 
 ## Shipped references
 
