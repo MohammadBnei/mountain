@@ -118,6 +118,11 @@ top.
    - The bottom box shows the name, the primary and "hold for more".
    - Tap E, the box, or pad Y for the primary; hold any of them for the radial.
    - Walking away clears it.
+   - *Amended 2026-12-01 (`25-foundation/04-architecture/desktop-controls.md`, G-22):* on the desktop, focus also comes from
+     proximity. The thing nearest the body within reach gets the prompt and E acts; ties go to the one nearest the
+     screen centre. Mobs and riders are never E candidates. E hold runs the prompted thing's hold verb: a channel
+     (gather, revive) or the radial when it has several verbs. The desktop acceptance lines (Hands-on QA, Desktop,
+     and the gates "E+click becomes hover, then E") are superseded by that page; the phone's are unchanged.
 4. **Every first tap only focuses,** on every ride, the ship included. The second tap, or the box, runs the primary
    (answers c and f).
 5. **E with no focus is today's fallback, unchanged.** Pad Y is E.

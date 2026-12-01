@@ -110,7 +110,7 @@ It also found five panel styles and four radii on like things:
 | 9 | The desktop deck lives only in the overview. Explore on the desktop uses the dock as the phone does | §7 |
 | 10 | One family: `--radius-lg` containers, `--radius-md` buttons, 44 and 56 px buttons, the theme's glass, Jost, 16 px edges, 8 px gaps, tokens only | §2 |
 | 11 | Removed or merged: chat chips and log; toast and tutorial bubble; every always-on pad button; the help line; duplicate labels; crumbs and "PvP off" while exploring; the top bar | fate table |
-| 12 | Full speed by default on every ride. On foot there is no Run button and no double-tap run; walk only inside and when arriving at an auto-route target | §8 |
+| 12 | Full speed by default on every ride. On foot there is no Run button and no double-tap run; walk only inside and when arriving at an auto-route target. *Amended 2026-12-01: Shift on a ride is boost, reversing Shift = slow (G-23).* | §8 |
 | 13 | The bike's and ship's speed button stays, and their other controls are unchanged | §8 |
 | 14 | Auto-jump on every walk, tap or route. There is no Jump button and no manual jump on the phone (rev 3 cut the swipe) | §8 |
 | 15 | One label per thing, one dock, nothing floats on its own | §3 |

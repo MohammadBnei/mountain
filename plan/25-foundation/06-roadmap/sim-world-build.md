@@ -2,7 +2,7 @@
 
 **Status.** Draft 2026-11-15, for owner approval. As of 2026-11-30: W1 to W3, W5, W5b, W7, T1, T2 and O1 landed; W6
 landed in part (fight and mobs in `internal/sim`); W4 is open for roads only (W4-e). W8 is replaced by the M lane of
-"Program 2026-11-30" below, which the owner validated on 2026-11-30 (rows G-01 to G-21 in `decisions.md`). It sequences the two ADRs (`../04-architecture/sim-world.md`,
+"Program 2026-11-30" below, which the owner validated on 2026-11-30 (rows G-01 to G-24 in `decisions.md`). It sequences the two ADRs (`../04-architecture/sim-world.md`,
 `../04-architecture/placement.md`) and their doubt rounds (`../05-doubt/`). The owner confirmed: no solo mode (the
 laptop runs the realm), pure ranked generators rewritten incrementally, keep-last-good on a derived collision, a
 layered nav graph, and the composer on the server only.
@@ -276,7 +276,7 @@ The owner chose foundation first: no greybox prototype before it.
 - **Boulevard Circuit** (bike race): laps with checkpoints, kickers and rails; time trial with ghosts, then live PvP,
   no bike-to-bike collision.
 
-Decisions G-01 to G-21 in `decisions.md` hold the why of each choice below.
+Decisions G-01 to G-24 in `decisions.md` hold the why of each choice below.
 
 ### Step 0 · Docs (this page)
 
@@ -301,7 +301,7 @@ input buffer (3 frames, checked against the p95 jitter) and the snapshot rate. R
 - **M1 Client split.** `world-realm.ts` splits into transport, remotes (rider and mob interpolation) and feature
   clients. Client only; before M2, since both touch `sendMove`.
 - **M2 Phase A.** M2a extracts the mover at the same dt; M2b runs it at 60 Hz with render interpolation behind a flag;
-  M2c turns every pose mover into an input producer (G-19). Still pose claims. Playtest P2: a blind A/B of the feel.
+  M2c turns every pose mover into an input producer (G-19), and the desktop scheme of `../04-architecture/desktop-controls.md` (G-22) is built here as the desktop producers. Its first step is a Windows spike on Chrome and Firefox: Alt `preventDefault`, then Sticky Keys on five Shift presses. The ride boost (G-23) is its own item, a rules change that touches the ruleset hash. Still pose claims. Playtest P2: a blind A/B of the feel.
 - **M3 Phase B.** M3a: the wire `Input` and a capability bit. M3b: the realm's 60 Hz movement clock inside the 20 Hz
   tick (3 steps per `once()`, counted in ticks), the teststep `advance` at 60 Hz, full rider state in `StateHash`, a
   bench budget for N riders under one lock. M3c: the shadow step, the input buffer with repeat-last, the divergence
