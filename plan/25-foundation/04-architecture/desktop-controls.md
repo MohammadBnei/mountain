@@ -2,7 +2,8 @@
 
 Status: owner-confirmed 2026-12-01 (interview, then a doubt cycle whose findings the owner settled the same day). It
 is the input side of the desktop games program (`../06-roadmap/sim-world-build.md`, rows G-22 to G-24 in
-`../06-roadmap/decisions.md`). Phone controls are not part of it.
+`../06-roadmap/decisions.md`). Phone controls are not part of it, except one: G-23 turns the phone's Speed button
+into the ride boost.
 
 ## Context
 
@@ -12,8 +13,8 @@ without the player steering. That does not fit Tower Trials, Wave Pit or the bik
 server steps the player's own inputs and every input must be a deliberate one.
 
 The ship already uses pointer lock and mouse steering, and the owner loves how it handles in combat and races.
-27 shipped games were read for patterns (sources at the end). Guild Wars 2, Black Desert, Throne and Liberty and Genshin
-use a locked action camera. Throne and Liberty and Genshin show the cursor on Alt.
+27 shipped games were read for patterns (sources at the end). Black Desert, Throne and Liberty and Genshin use a locked
+action camera; Guild Wars 2 offers one as an opt-in mode over a free cursor. Throne and Liberty and Genshin show the cursor on Alt.
 
 ## Decision
 
@@ -69,14 +70,15 @@ Notes on the table:
 - The double-tap rolls are removed. Digit1 to 3 are open to rebinding. The stale `COMMAND_LETTERS` go.
 - A kept-or-freed table for H, N, M, Z, P, `\`, ?, Y/N, T, G, V and X is written in the M2c PR, so no key is lost by
   accident.
-- Gamepad homes for roll, aim and lock are chosen at build time and shown to the owner first. B is fixed as Esc.
+- Gamepad homes for roll, aim and lock are proposed in the M2c PR and shown to the owner before that PR merges, so
+  they constrain nothing on the keyboard later. B is fixed as Esc.
 
 ## Rules
 
 - The click that grabs the lock never attacks.
 - Ctrl is never a held key, because Ctrl+W closes the tab.
 - Mobs and riders are never E candidates. They are reached by the swing, the snap and Q.
-- An open panel frees the cursor. Panels keep the lock and draw a software cursor.
+- An open panel shows a software cursor while the lock is kept.
 - Radials close on release, not on Esc.
 - Losing the lock shows a "click to resume" veil. It does not pause, because the game is multiplayer.
 - If the browser refuses the lock, fall back to drag-to-orbit.
@@ -110,8 +112,8 @@ Notes on the table:
 
 ## Out of scope
 
-- Phone controls.
-- Gamepad mapping beyond the homes named above. It is derived 1:1 later and shown to the owner before building.
+- Phone controls, apart from the Speed button becoming the ride boost (G-23).
+- Gamepad mapping beyond the roll, aim and lock homes proposed in M2c. It is derived 1:1 later and shown to the owner before building.
 - Combo timing and hit-stop (slice B, part of M4).
 - Key rebinding beyond what exists today, apart from the opened Digit1 to 3 and mouse buttons.
 
@@ -141,4 +143,5 @@ Full notes and links: `controls-games.md` in the research set (27 games).
 - Enshrouded: a hammer in hand, a ghost piece, LMB places, R rotates.
 - Once Human: B enters a separate build mode.
 - Palworld, Once Human and Hytale: roll or crouch on Ctrl, which is a trap in a browser, so ukubi uses C.
-- Minecraft: Esc as the pause menu, the first click locks.
+- Minecraft: Esc as the pause menu. The first-click lock is a browser rule (the research's browser constraints), not
+  Minecraft's.

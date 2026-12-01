@@ -111,7 +111,7 @@ It also found five panel styles and four radii on like things:
 | 10 | One family: `--radius-lg` containers, `--radius-md` buttons, 44 and 56 px buttons, the theme's glass, Jost, 16 px edges, 8 px gaps, tokens only | §2 |
 | 11 | Removed or merged: chat chips and log; toast and tutorial bubble; every always-on pad button; the help line; duplicate labels; crumbs and "PvP off" while exploring; the top bar | fate table |
 | 12 | Full speed by default on every ride. On foot there is no Run button and no double-tap run; walk only inside and when arriving at an auto-route target. *Amended 2026-12-01: Shift on a ride is boost, reversing Shift = slow (G-23).* | §8 |
-| 13 | The bike's and ship's speed button stays, and their other controls are unchanged | §8 |
+| 13 | The bike's and ship's speed button stays, and their other controls are unchanged. *Amended 2026-12-01: the speed button is the ride boost (G-23).* | §8 |
 | 14 | Auto-jump on every walk, tap or route. There is no Jump button and no manual jump on the phone (rev 3 cut the swipe) | §8 |
 | 15 | One label per thing, one dock, nothing floats on its own | §3 |
 
@@ -137,7 +137,7 @@ N2, N7 and N9 are dropped with build; their numbers stay so the list keeps its o
 
 | N | Question | Default |
 |---|---|---|
-| N1 | What does the bike's and ship's speed button do, now that full speed is the default? | It toggles down to today's cruise speed (`speed`). Shift and L3 hold the same toggle there |
+| N1 | What does the bike's and ship's speed button do, now that full speed is the default? | It toggles down to today's cruise speed (`speed`). Shift and L3 hold the same toggle there. *Superseded 2026-12-01: the button, Shift and L3 boost (G-23).* |
 | N2 | Where is the piece choice? | Dropped: build hidden |
 | N3 | How is the self radial opened? (G is the ultimate, and every pad button is taken) | Phone: tap your own rider. Desktop: F, allowed as its own default and read only in explore; in the overview F stays the console's Fleet. Pad: D-pad left, which is Build mode today; a stored pad `build` binding migrates to `self` through `MOVED_PAD` |
 | N4 | Is there a manual jump on the phone? | No. Auto-jump picks the height, and the trade-off is recorded in Risks |
