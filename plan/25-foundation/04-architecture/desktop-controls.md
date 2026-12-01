@@ -133,7 +133,7 @@ Notes on the table:
 - Do not bind F1, F5, F11 or F12. `preventDefault` on Tab and Space, and cancel `contextmenu` for RMB.
 - Alt on Windows Firefox can focus the menu bar. `preventDefault` on keydown and keyup. Not checked in Firefox (owner
   closed the question; a player who hits it rebinds the cursor key).
-- Windows Sticky Keys triggers on five Shift presses (the check, 2026-12-01), so no default taps Shift: the roll is on V.
+- Windows Sticky Keys triggers on five Shift presses (the check, 2026-12-01), so the roll, tapped often, is on V. The ride boost keeps Shift as a held key.
 - The Windows check ran first (2026-12-01, see the key map notes).
 
 ## Shipped references
