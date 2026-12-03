@@ -44,6 +44,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `27-play-review.md` | Stub: the play review lives on branch `origin/plan/27-play-review` | stub |
 | `28-fleet-integration.md` | Stub: there is no plan/28 file | stub |
 | `29-strategy-pass.md` | A hands-on walk of the strategy view: fixes, upgrades, personas (R21) | draft 2026-11-23; open questions for the owner |
+| `30-strategy-command-layer.md` | The strategy view as a command layer: islands, stacks, inbox, ask bar, PR links | draft 2026-12-03; build map and PR sequence |
 | `adr-0056-amendment.md` | The R7 draft for infra-bootstrap, landed as ib:ADR-0064 | history |
 
 ## plan/25-foundation
