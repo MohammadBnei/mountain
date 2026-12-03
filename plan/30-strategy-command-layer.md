@@ -3,7 +3,7 @@
 Status: draft, 2026-12-03. Decisions below are the owner's; the build map is the plan's default and the owner may
 override it.
 
-Design page (mockups, shape F, layout 3): https://claude.ai/artifact/8tA2LHu5ZSAXrWTkyQFrNK
+Design page (mockups, shape F, layout 3): a private claude.ai artifact, owner-only (https://claude.ai/artifact/8tA2LHu5ZSAXrWTkyQFrNK).
 
 Paths are under `ukubi-game/cmd/game/websrc` unless stated.
 
@@ -73,9 +73,9 @@ The owner's pain: too many tabs, windows too small, hard to find information.
   `DashboardService.QueryMetrics`/`QueryLogs`). This plan adds no fourth reader. Consolidating them is out of scope.
 - `PostToCharacter`, `WatchSpeech` and character start and stop are already in `surfaceCalls` (`authz.go`). The ask
   bar needs no new surface call.
-- infra-bootstrap is needed for G1: a `game-reader` row in `ansible/playbooks/forgejo-tokens.yml` (scopes
+- infra-bootstrap is needed for G1 (I1, infra-bootstrap #675): a `game-reader` row in `ansible/playbooks/forgejo-tokens.yml` (scopes
   `read:repository,read:issue`, like bridge-reader at `:76-79`) and a CNP `toCIDR 192.168.1.214/32` port 443 in
-  `gitops/platform/ukubi-game/ciliumnetworkpolicy.yaml` (default-deny egress; same shape as forgejo-ci at `:92-96`).
+  `gitops/platform/ukubi-game/ciliumnetworkpolicy.yaml` (default-deny egress; same shape as `gitops/platform/forgejo-ci/ciliumnetworkpolicy.yaml:92-96`).
 - Agent central is ops-lead widened in place, plus `speak`. The "No speak" comment (`ops-lead.yaml:11-12`) is stale:
   a game client consumes speech now (`world-characters.ts:488`). No new vault, no second 1.5 Gi pod. The new pin
   needs one stop and start of ops-lead. `list_sessions` is dropped (outside `sidecarCeiling`, agent-written text).
@@ -123,7 +123,7 @@ Four owners, no new service.
   (`town.go:502-593`: 15 to 60 s refresh, single-flight, stale on error). The live frame gains `prs map[string]int`
   (never null) and `forge "ok"|"off"|"stale"`. It is not added to `PublicLive`. It is keyed by the `repo:<name>` node
   (`town.Resolver`); apps that deploy from infra-bootstrap do not inherit its count. Config: `--forgejo` and
-  `UKUBI_GAME_FORGEJO_TOKEN` (add to the secret scrub list, `config.go:116`), helm `envFrom` optional. The sim forge
+  `UKUBI_GAME_FORGEJO_TOKEN` (add to the env list the public-config refusal check reads, `cmd/game/config.go:116`), helm `envFrom` optional. The sim forge
   (`mirror/github/forge.go`) gains the `issues/search` route.
 - **PR panel (G6):** `/api/town/card` gains `prs` (at most 10: number, title, `html_url`, CI, review, +/-, files),
   fetched when the card opens. Links open Forgejo in a new tab. Text nodes only.
@@ -143,7 +143,7 @@ Four owners, no new service.
 | # | Repo | PR | Dep | Size |
 |---|---|---|---|---|
 | M1 | mountain | docs(plan): plan/30 strategy command layer | none | S |
-| I1 | infra-bootstrap | feat(gitops): game egress to Forgejo and game-reader token row (and ADR-0069 note) | none | S |
+| I1 | infra-bootstrap | feat(gitops): game egress to Forgejo and game-reader token row (infra-bootstrap #675) | none | S |
 | G1 | ukubi-game | feat(play): open PR counts per building in the live frame | I1, owner mint | M |
 | G2 | ukubi-game | refactor(websrc): move strategy wiring out of world.ts | none | M |
 | G3 | ukubi-game | feat(websrc): per-building marks from live frame and cards | G1 | S |
@@ -154,12 +154,12 @@ Four owners, no new service.
 | G8 | ukubi-game | feat(strategy): 0.6 s Tab transition | G4 | M |
 | G9 | ukubi-game | feat(strategy)!: layout 3 default, drop desktop zones and lens bar | G4 to G8, owner look | M |
 | G10 | ukubi-game | feat(world): scaffolding and needs marker in exploration | G3, G9 | M |
-| F1 | agent-fleet | docs(adr): entity calls join surfaceCalls (0082 section 7, 0084 A1) | none | S |
+| F1 | agent-fleet | docs(adr): entity calls join surfaceCalls (0082 section 7, 0084 A10; agent-fleet #489) | none | S |
 | F2 | agent-fleet | feat(core): entities table keyed by subject (000047) and read | F1 | M |
 | F3 | agent-fleet | feat(core): owner post reaches attached session (spike first) | F2 | M-L |
 | F4 | agent-fleet | feat(core): fork through confirm page, fenced brief | F2 | M |
 | G11 | ukubi-game | feat(strategy): entity threads with replies in panel | F2, F3, G5 | M |
-| F5 | agent-fleet | feat(definitions): ops-lead speaks (agent central), ADR-0084 note, injection test | none | S |
+| F5 | agent-fleet | feat(definitions): ops-lead speaks (agent central), ADR-0084 A11 (agent-fleet #488); injection test moves to G12 | none | S |
 | G12 | ukubi-game | feat(strategy): ask bar talks to ops-lead | F5 release, G5 | M |
 | later | mountain, ukubi-game | feed_post writes core entities; drop the atlas feed forward | F2 | M |
 | later | ukubi-game | phone bottom sheet; drop old zones | G9 | M |
