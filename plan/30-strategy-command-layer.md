@@ -79,7 +79,7 @@ The owner's pain: too many tabs, windows too small, hard to find information.
 - Agent central is ops-lead widened in place, plus `speak`. The "No speak" comment (`ops-lead.yaml:11-12`) is stale:
   a game client consumes speech now (`world-characters.ts:488`). No new vault, no second 1.5 Gi pod. The new pin
   needs one stop and start of ops-lead. `list_sessions` is dropped (outside `sidecarCeiling`, agent-written text).
-- Rule of Two (agent-fleet ADR-0086 section 2): ops-lead stays B and C. It never reads PR bodies or thread text.
+- Rule of Two (agent-fleet ADR-0086 section 2): ops-lead stays B and C. Its triggers are T0, so it may hold tools that return untrusted text (ADR-0084 A11); PR and thread content stay out of its scope and go to a spawned worker.
   Questions about PR content go to a spawned worker. The injection test targets that path.
 - Definition widening is `core/internal/definitions/widen.go` `Widens()` (agent-fleet ADR-0084 section 3). The
   `speak` tool makes it true, so the re-pin is explicit.
@@ -171,7 +171,7 @@ hands-on look (desktop and phone emulator).
 ### Owner actions
 
 1. Merge I1, or confirm the coordinator grant covers it.
-2. Create the Forgejo user `game-reader`, give it read access to the town's repos, and run
+2. Create the Forgejo user `game-reader`, give it read access to the town's repos (infra-bootstrap included: the playbook verifies against it), and run
    `forgejo-tokens.yml -e mint=game-reader`.
 3. Approve agent-fleet PR CI when asked. After F5 releases, stop and start ops-lead (new pin).
 4. Take the hands-on look before G9.
@@ -180,7 +180,7 @@ hands-on look (desktop and phone emulator).
 
 - Agent central is ops-lead plus `speak`, not a new definition.
 - infra-bootstrap's PR count appears only on its own repo building, not on every app it deploys.
-- The ask bar's thread key is `ask`. Agent central never reads PR or thread text (Rule of Two).
+- The ask bar's thread key is `ask`. Agent central leaves PR and thread content to spawned workers (Rule of Two, ADR-0084 A11).
 
 ## 4. Open
 
