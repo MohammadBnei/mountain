@@ -571,7 +571,7 @@ Changes 8, 10 and 12 fix code that this PR deletes. The owner folded them into t
 - Rebinding Esc, M, Enter or ?.
 - `COMMAND_LETTERS`, the overview's picking, the cards, the console, MapControls, or `world-look.ts`'s lock.
 - A cockpit row from `GLOBALS`, a Fleet entry, or a phone "Top bar".
-- Two-ring radials.
+- Two-ring radials. A group that drills in place, with a Back tile, is not a second ring; that is plan/31.
 - A phone box inside buildings.
 - The shooter zone.
 - Plan/22's features beyond their registry slots.

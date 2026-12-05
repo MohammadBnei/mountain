@@ -45,6 +45,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `28-fleet-integration.md` | Stub: there is no plan/28 file | stub |
 | `29-strategy-pass.md` | A hands-on walk of the strategy view: fixes, upgrades, personas (R21) | draft 2026-11-23; open questions for the owner |
 | `30-strategy-command-layer.md` | The strategy view as a command layer: islands, stacks, inbox, ask bar, PR links | draft 2026-12-03; build map and PR sequence |
+| `31-radial-system.md` | The radial system: honeycomb, one state machine, one item API, strategy without sidebars | approved 2026-12-05; PR sequence R1-R10 |
 | `adr-0056-amendment.md` | The R7 draft for infra-bootstrap, landed as ib:ADR-0064 | history |
 
 ## plan/25-foundation
