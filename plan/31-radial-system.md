@@ -43,6 +43,11 @@ Scope: world acts, the Menu, the strategy map, combat and abilities, build and s
 - Esc, the pad's B and the right button go back one level. At the top level they close.
 - **Confirm is a 0.6 s hold,** as in Destiny 2. A write fills a ring on its tile while the press is held. Releasing early
   cancels. It is the same for Block and for every write, including a suggested one.
+- **The confirm rule is "serious acts plus PvP"** (owner decision). Only an act that reaches other people, the fleet or the
+  registry and cannot be undone with the same gesture confirms: start, stop, errand, the decision answers, Answer ask, and
+  later Block, the Report reasons, Invite and merge-type acts. PvP confirms too: turning the flag on or off, and attacking
+  another player. Ordinary game acts never confirm: pick, drop, throw, plant, chop, mine, gather, engage, attacking a mob,
+  spells.
 
 **H.** An H tap, or the Menu button, opens the group honeycomb (Me, Social, World, System) as a menu. The tab strip lives only
 inside People, Settings and the Map panel.
@@ -75,7 +80,7 @@ The owner did not decide these. The plan chose them, and each can change without
   and talks (section 4.5). The box, pad and click openers stay menus on a still release.
 - **Enter or A held confirms** a write, like the 0.6 s press.
 - **A click on a write tile says "Hold to confirm"** and does nothing else.
-- **Every registry write needs the hold:** fleet Start and Stop and the decision answers, as well as Block, Report and Invite.
+- **Every write needs the hold, and only a write:** the serious acts and PvP above (fleet Start and Stop, the decision answers, Block, Report and Invite, the PvP flag, attacking a player). A game act never does.
 - **The card is about 380 by 300 px** (section 7.2).
 - **Back takes the drilled group's own slot.** It came from review, not from the owner.
 - **The explore bell's choices.** A bell row with no building opens its card anchored under the bell, in explore as well as in
@@ -135,7 +140,8 @@ turn counter.
 | `step {by}` | arrows, Tab |
 | `release` | the hold's key, button or thumb lifted |
 | `pick {slot?}` | a click or tap on a tile, Enter, Space, A |
-| `press {slot?}` / `lift` | a press began or ended on a tile that needs the confirm hold. With no `slot`, it is the held-key form: the opener's key or button pressed again inside an open menu |
+| `press {slot?}` / `lift` | a press began or ended on a write tile (the confirm hold) |
+| `hold {at}` | the opener's key or button pressed again inside an open menu: a flick and release picks. The re-hold event, in place of a `press` with no slot; its release never runs the opener's primary |
 | `back {why, locked}` | Esc, B, the right button, the Back tile, the hub's back chevron. `locked` is read at the event |
 | `close {told}` | a press outside, the Menu key again, the store closed or refused it |
 | `drop` | the hold lost (blur, the box's cancel, the pad lost) |
@@ -264,15 +270,18 @@ dropped. Hands-on QA runs at 320, 360 and 390 px and on desktop.
 ### 5.1 Types
 
 ```ts
+// who opened it: E, a slot's key, the focus box's hold, the pad's Y, H, a click
 export type Opener = 'e' | 'slot' | 'box' | 'pad' | 'h' | 'click';
 // e.g. focus: held { e: 'press', box: { ms: 400 }, pad: { ms: 400 }, click: null }, still { e: 'primary' };
 // a box hold released with no flick stays a menu
-export const SLOTS = 6, MAX_DEPTH = 2, CONFIRM_MS = 600;
-// the one exception to MAX_DEPTH: Safety, then Report, then a reason, the rider's alone
+export const SLOTS = 6, CONFIRM_MS = 600;
+// a group never sits inside a group, except Safety, then Report, then a reason, the rider's alone
 export const SAFETY_REPORT = { place: 'rider', path: ['safety', 'report'] } as const;
 
 export type Avail = boolean | string;             // true runs; false hidden (its slot left to a suggestion); a string is shut, with the reason
-export type Effect3 = 'nav' | 'self' | 'write';   // nav opens a view; self changes only this player; write changes shared state
+export type Effect3 = 'nav' | 'self' | 'play' | 'write';
+// nav opens a view; self changes only this player; play is a game act (pick, chop, engage, a spell), never confirmed;
+// write is a serious act or PvP, and the only class that confirms. Confirm is derived from the class, never declared
 type Of<C, T> = T | ((c: C) => T);
 
 // a leaf over the registry: label, when, why, run and roles are the ActionDef's; the place adds an icon, a hint and a group
