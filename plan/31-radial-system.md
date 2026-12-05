@@ -1,8 +1,10 @@
 # 31 · The radial system: a honeycomb, one machine, one item API
 
-Status: approved by the owner's answers, 2026-12-05 (interview, then answers to the open questions). The design was
-doubted by a fresh reviewer and the findings are folded in. This plan amends plan/23's "two-ring radials" line: a drill in
-place is not a second ring.
+Status: approved by the owner's answers, plus the plan defaults in section 2a, 2026-12-05 (interview, then answers to the
+open questions). The design was doubted by a fresh reviewer and the findings are folded in. This plan amends plan/23's
+"two-ring radials" line: a drill in place is not a second ring.
+
+Precedence: plan/31 wins for the radial over plan/23 and plan/24 until R10 amends them.
 
 Paths are under `ukubi-game/cmd/game/websrc/` unless stated.
 
@@ -34,8 +36,7 @@ Scope: world acts, the Menu, the strategy map, combat and abilities, build and s
   A second click or flick picks the child. There is no dwell-drill and no pause-to-drill timer.
 - **Combat draws at the press.** An ability key draws the honeycomb at once and freezes the camera while held. A flick lights
   a spell and the release casts it. Moving, jumping and dodging keep working. A still release casts the current spell.
-- **E draws at the press too, in a fight and out of one.** A release with no flick runs E's default act, as a quick tap does
-  today, so a tap still picks up and talks.
+- **E draws at the press too, in a fight and out of one.** A release with no flick is E's still rule (section 2a).
 - **Phone slot buttons** draw at once on every touch. A quick tap still casts, and the brief flash is accepted.
 
 **Back and confirm.**
@@ -50,7 +51,7 @@ inside People, Settings and the Map panel.
 - The sidebars go. A click on a building or a district opens its honeycomb, projected onto the map. A picked tile opens a card
   by the building. The card grows to a side panel, then to full size.
 - "Needs you" and the Feed move to a **bell** at the top right, **in strategy and in explore**. One mixed list, with what needs
-  the owner pinned on top in amber. A bell row with no building opens its card anchored under the bell.
+  the owner pinned on top in amber.
 
 **Suggestions.** Every empty slot at any level. Each carries a spark, and a write still confirms through the hold. They are
 resolved once per opening.
@@ -63,6 +64,24 @@ declarative item API. The limits are enforced in one place, and every place is c
 
 **Kept from today:** `sectorOf`, `Track.v`, `yawOfStick`, the avatar facing ("the character looks where I point") and the
 sector tick.
+
+## 2a. Plan defaults (the owner may override)
+
+The owner did not decide these. The plan chose them, and each can change without touching the rest.
+
+- **Hold-flick-release onto a write tile does not run.** Only the 0.6 s press runs a write. A flick and release leaves a menu
+  with the tile lit.
+- **E's still rule.** E is a `still: 'primary'` opener: a release with no flick runs E's default act, so a tap still picks up
+  and talks (section 4.5). The box, pad and click openers stay menus on a still release.
+- **Enter or A held confirms** a write, like the 0.6 s press.
+- **A click on a write tile says "Hold to confirm"** and does nothing else.
+- **Every registry write needs the hold:** fleet Start and Stop and the decision answers, as well as Block, Report and Invite.
+- **The card is about 380 by 300 px** (section 7.2).
+- **Back takes the drilled group's own slot.** It came from review, not from the owner.
+- **The explore bell's choices.** A bell row with no building opens its card anchored under the bell, in explore as well as in
+  strategy. A row with a building opens strategy and flies to it.
+- **Who sees the bell:** the owner only. Visitors and signed-out players get none, because needs are the owner's. It polls
+  only while the owner's page is open.
 
 ## 3. Today's code
 
@@ -97,7 +116,7 @@ export type RState =
       byKey: boolean;             // focus returns to the opener
       faces: boolean;             // the place turns the avatar
       passMoves: boolean;         // the router lets movement through while held (combat)
-      still: 'menu' | 'primary';  // a release that never moved: stay a menu, or run the place's primary
+      still: 'menu' | 'primary';  // the opener's rule: a release that never moved stays a menu, or runs the place's primary
       arm: { slot: number; token: number } | null;   // a confirm hold in progress (section 4.5)
     };
 ```
@@ -116,7 +135,7 @@ turn counter.
 | `step {by}` | arrows, Tab |
 | `release` | the hold's key, button or thumb lifted |
 | `pick {slot?}` | a click or tap on a tile, Enter, Space, A |
-| `press {slot}` / `lift` | a press began or ended on a tile that needs the confirm hold |
+| `press {slot?}` / `lift` | a press began or ended on a tile that needs the confirm hold. With no `slot`, it is the held-key form: the opener's key or button pressed again inside an open menu |
 | `back {why, locked}` | Esc, B, the right button, the Back tile, the hub's back chevron. `locked` is read at the event |
 | `close {told}` | a press outside, the Menu key again, the store closed or refused it |
 | `drop` | the hold lost (blur, the box's cancel, the pad lost) |
@@ -153,7 +172,7 @@ reason), **write** (the leaf has `confirm`), **top** (`path` is empty), **escLoc
 | open | step | | not held, lit = next | focus, tick |
 | open | release | not held | unchanged | none |
 | open | release | lit leaf, not shut, not write | closed | listen off, overlay none, focus, faceBack, run |
-| open | release | lit write leaf | open as a menu, the tile stays lit | focus (a hold-flick never confirms; the 0.6 s press does) |
+| open | release | lit write leaf | open as a menu, the tile stays lit | focus (a hold-flick never confirms; the 0.6 s press does; a plan default, section 2a) |
 | open | release | lit shut | open as a menu | say |
 | open | release | lit group | path + group, not held, lit = its first child | tick, focus |
 | open | release | lit back | as `back` | |
@@ -161,18 +180,21 @@ reason), **write** (the leaf has `confirm`), **top** (`path` is empty), **escLoc
 | open | release | nothing lit, not moved or touch | open as a menu, lit = first runnable | focus |
 | open | release | nothing lit, moved, top | closed | listen off, overlay none, focus, faceBack |
 | open | pick | leaf, not shut, not write | closed | the same as release on a leaf, run |
-| open | pick | write leaf | unchanged | say "Hold to confirm" |
+| open | pick | write leaf | unchanged | say "Hold to confirm" (a plan default) |
 | open | pick | shut | unchanged | say |
 | open | pick | group | path + group, lit = first child | tick, focus |
 | open | pick | back | as `back` | |
 | open | pick | empty | unchanged | none |
 | open | press | write leaf, not shut | arm = {slot, token + 1} | ring slot, timer confirm |
+| open | press, no slot | not held, drilled | held = true, nothing lit | none (a flick then lights, and the release picks) |
+| open | back, close, drop, release | arm set | arm = null, then the row's own transition | ring none, before the row's other effects |
 | open | lift | arm set | arm = null | ring none |
 | open | move, stick | arm set, the lit tile changes | arm = null | ring none |
 | open | timer confirm | token = arm.token | closed | listen off, overlay none, faceBack, run |
 | open | timer confirm | token differs | unchanged | none (a stale timer) |
+| closed | timer confirm | | closed | none |
 | open | back | escLocked | unchanged | none (Esc under the lock is the browser's) |
-| open | back | not top | path pops, not held, lit = the slot of the group left, arm = null | tick, focus |
+| open | back | not top | path pops, not held, lit = the slot of the group left, arm = null | ring none, tick, focus |
 | open | back | top | closed | listen off, overlay none, focus, faceBack |
 | any | drop | held | closed | listen off, overlay none, faceBack |
 | any | close {told} | | closed | listen off, overlay none if told, focus, faceBack |
@@ -195,16 +217,16 @@ event.
 |---|---|
 | Click-open: the box's dots, the Menu button, an H tap, a building click, a tap on one's own rider | `open` as a menu. Blender's pie menu does the same: a quick press and release leaves it open |
 | Hold-flick-release: the pad's Y, the box, an H hold | `open` held at the hold timer (400 ms, today's); `move` lights, `release` picks. As GTA V, Red Dead Redemption 2 and The Witcher 3 |
-| E and combat: ability keys 1 and 2, the pad's X and LB, the dock's slot buttons | `open` held **on the press**, with `faces`. Ability places have `still: 'primary'` (cast) and `passMoves`. E's place has `still: 'primary'` too, with E's default act as its primary. The camera holds. `SLOT_HOLD_MS` and the slots' tap-and-hold split go |
+| E and combat: ability keys 1 and 2, the pad's X and LB, the dock's slot buttons | `open` held **on the press**, with `faces`. Ability places have `still: 'primary'` (cast) and `passMoves`. E's opener has `still: 'primary'` too; its primary is today's E tap act, taken through the focus's primary action (the first act of the focused kind's FOCUS_ROWS, the one a tap on E runs today). The camera holds. `SLOT_HOLD_MS` and the slots' tap-and-hold split go |
 | Drill | a pick, or a release, on a group. No timer |
 | Back | the Back tile, the hub's chevron, Esc, B, the right button |
-| Confirm | a press on a write tile arms a 0.6 s hold with a filling ring. The timer firing runs it; lifting early cancels. By keyboard or pad, Enter or A held does the same. Destiny 2 confirms this way |
+| Confirm | a press on a write tile arms a 0.6 s hold with a filling ring. The timer firing runs it; lifting early cancels. By keyboard or pad, Enter or A held does the same (a plan default). Destiny 2 confirms this way |
 | Reduced motion | view only: no scale, no fade, no glow pulse; the ring fill steps instead of animating; a drill swaps tiles with no slide |
 | Phone | the anchor is forced to the centre; the ring is smaller; the thumb lights the tile under it; a lift off every tile keeps a menu; a drill is a tap |
 | Touch flash | a slot button draws at once on every touch; a quick tap still casts, and the brief flash is accepted |
 
-A tap on a hold-opened place with no flick: for a `still: 'primary'` place it runs the primary, so a tap on E still picks up
-and talks; for any other it stays a menu.
+A hold-opened release with no flick follows the opener's `still`: `'primary'` (E, the slots) runs the primary, so a tap on E still
+picks up and talks; any other opener, a box hold included, stays a menu.
 
 ### 4.6 Router changes (`world-router.ts`)
 
@@ -222,7 +244,7 @@ and talks; for any other it stays a menu.
 
 Each of the hub's two lines shows the first item that applies.
 
-- Line 1: the lit write tile's confirm question, then the lit tile's label, then the breadcrumb.
+- Line 1: the lit write tile's `confirm` question, then the lit tile's label, then the breadcrumb.
 - Line 2: the lit tile's shut reason, then "Suggested · why", then the lit tile's hint, then "Back" when drilled and nothing
   is lit.
 
@@ -242,6 +264,9 @@ dropped. Hands-on QA runs at 320, 360 and 390 px and on desktop.
 ### 5.1 Types
 
 ```ts
+export type Opener = 'e' | 'slot' | 'box' | 'pad' | 'h' | 'click';
+// e.g. focus: held { e: 'press', box: { ms: 400 }, pad: { ms: 400 }, click: null }, still { e: 'primary' };
+// a box hold released with no flick stays a menu
 export const SLOTS = 6, MAX_DEPTH = 2, CONFIRM_MS = 600;
 // the one exception to MAX_DEPTH: Safety, then Report, then a reason, the rider's alone
 export const SAFETY_REPORT = { place: 'rider', path: ['safety', 'report'] } as const;
@@ -268,12 +293,12 @@ export interface Place<C> {
   title: Of<C, string>;
   items: readonly Item<C>[];                   // slot = index; stable
   anchor: Of<C, Anchor>;
-  held: { ms: number } | 'press' | null;       // the hold timer, 'press' (combat and E), or no hold opener
-  still?: 'menu' | 'primary';                  // default 'menu'
-  primary?(c: C): void;                        // still = 'primary'
+  held: Partial<Record<Opener, { ms: number } | 'press' | null>>;   // per opener: the hold timer, 'press' (combat and E), or null for click only
+  still?: Partial<Record<Opener, 'menu' | 'primary'>>;             // a property of the opener; default 'menu'
+  primary?(c: C): void;                        // required when any opener has still = 'primary'
   faces?: boolean;
   passMoves?: boolean;
-  suggest?(c: C): readonly Leaf<C>[];
+  suggest?(c: C, path: readonly string[]): readonly Leaf<C>[];   // path = the level shown: [] top, [group] drilled
 }
 export function definePlace<C>(p: Place<C>): Place<C>;   // throws
 export function resolve<C>(p: Place<C>, c: C, actions: readonly ActionDef[], extra?: readonly Leaf<C>[]): Resolved;   // warns and drops
@@ -283,7 +308,7 @@ export function resolve<C>(p: Place<C>, c: C, actions: readonly ActionDef[], ext
   effect from the ActionDef. There is no per-item confirm switch, so no write can skip it. A suggested write confirms the same
   way.
 - **ActionDef gains `effect: Effect3`,** classified once in R1. Realm social asks, Block, Report, Invite, PvP, fleet Start and
-  Stop and the decision answers are `write`. Ride, Ready, mute, the mic and slot assignment are `self`. Panels, faces and the
+  Stop and the decision answers are `write` (every registry write takes the hold, a plan default). Ride, Ready, mute, the mic and slot assignment are `self`. Panels, faces and the
   map are `nav`.
 - **Icons** are optional until R3. R3 makes `icon` required on `Own` and `Group`; a `Ref` takes the ActionDef's `icon`, which
   R3 adds to the focus and global rows.
@@ -296,7 +321,7 @@ export function resolve<C>(p: Place<C>, c: C, actions: readonly ActionDef[], ext
 - a duplicate id in the tree, or the id `back`;
 - an empty group;
 - a `Ref` whose `act` is not in the registry (a place built with refs is defined at boot, after the registry);
-- `still: 'primary'` without `primary`.
+- an opener with `still: 'primary'` and no `primary`.
 
 `resolve` **never throws.** A dynamic overflow (an adapter that cast too many items) warns once and drops the excess. It
 always returns 6 tiles per level.
@@ -313,13 +338,14 @@ carries the confirm hold; depth above 2 appears only at `SAFETY_REPORT`.
 ```ts
 export type TileKind = 'leaf' | 'group' | 'back' | 'empty';
 export interface Tile { slot: number; kind: TileKind; id: string; label: string; icon: IconName | null; hint: string;
-  why: string | null; write: boolean; suggested: boolean; on: boolean; cap: string | null }
+  why: string | null; write: boolean; confirm?: string; suggested: boolean; on: boolean; cap: string | null }
 export interface Tree { title: string; levels: Readonly<Record<string, readonly Tile[]>> }   // key: path joined ('' top, 'join', 'safety/report')
 export interface Resolved { tree: Tree; runs: ReadonlyMap<string, { run(): void; recheck(): string | null }> }
 ```
 
+- **The confirm question.** `resolve` derives `confirm` for every write tile as "Hold to <label>" ("Hold to Block").
 - **Top level.** Item *i* sits in slot *i*. A hidden item leaves its slot empty.
-- **A drilled group.** The **Back tile takes the group's own slot**, so a flick back the way it came returns. The children fill
+- **A drilled group.** The **Back tile takes the group's own slot**, so a flick back the way it came returns (a plan default, section 2a). The children fill
   the other five slots clockwise, starting after the group's slot. Back's hint is the parent's title.
 - **Suggestions** (section 8) fill the empty slots of any level, once per opening.
 - **A `Ref`** takes `label` and `run` from the ActionDef. `when` and `why` give `why`: open, shut with the reason, or hidden
@@ -329,7 +355,7 @@ export interface Resolved { tree: Tree; runs: ReadonlyMap<string, { run(): void;
 
 | Place | Kind | Items | Anchor | Opens | Lives in |
 |---|---|---|---|---|---|
-| World focus | `focus` | Refs over FOCUS_ROWS, by the focused kind | centre | click (the box's dots, a second tap) or hold (E at the press, the pad's Y, the box) | `ui-radial-places.ts` |
+| World focus | `focus` | Refs over FOCUS_ROWS, by the focused kind; `primary` is the focus's primary act, E's tap act today | centre | click (the box's dots, a second tap) or hold (E at the press, the pad's Y, the box) | `ui-radial-places.ts` |
 | H menu | `menu` | Me, Social, World, System, plus 2 empty slots | centre | click (an H tap, the Menu button, Start) or hold (H) | `ui-radial-places.ts` |
 | Ride | `ride` | Refs `ride-foot`, `ride-bike`, `ride-ship` (three GLOBAL_ROWS) | centre | click or hold (F) | `ui-radial-places.ts` |
 | Self | `self` | Ref `ready` (Ready or Sheathe), Ride | centre | click (a tap on oneself, N) or hold (D-pad left) | `world-kit.ts` |
@@ -413,12 +439,12 @@ empty slot.
   zone's part of `zone`. `zone` keeps `needs`, `pick`, `map` and `feed` until R9 deletes it. `face`, `subject`, `panelW` and
   `span` stay.
 - **Surface `face-card`** replaces `zone:right` in R8: the same element and the same Grip, and the face bodies move as they are.
-  Its mount gate in `ui-surfaces.ts` is strategy, owner and `card !== 'none'`; the layers `face-card:card`, `:side` and
+  Its mount gate in `ui-surfaces.ts` is owner and `card !== 'none'`, in strategy, and in explore too when the card is anchored under the bell (a bell row with no building); the layers `face-card:card`, `:side` and
   `:full` pick the CSS.
 - **No two face pickers.** R8 deletes the face tabs in the same PR that makes the honeycomb pick the face. The phone loses the
   right zone's tabs at the same time.
 - **Sizes.**
-  - `card`: about 380 by 300 px, pinned beside the building and flipped to the side with room. Frostpunk's building cards and
+  - `card`: about 380 by 300 px (a plan default), pinned beside the building and flipped to the side with room. Frostpunk's building cards and
     Civilization VI's city panels open by the thing.
   - `side`: today's right panel with the Grip and the camera's `span`.
   - `full`: today's wide view.
@@ -443,7 +469,7 @@ empty slot.
   into its session thread has no thread of its own; that session thread stays as an ordinary, unpinned row.
 - **Ranking.** Pinned rows first: waiting decisions, alerts and incidents, and threads that need the owner, by severity and
   then oldest first. Then every other row, newest first by last activity.
-- **Polling.** The bell reads the feed timeline every 15 s through `ui-posts-data.ts` while strategy or explore shows it,
+- **Polling.** Only while the owner's page is open: the bell reads the feed timeline every 15 s through `ui-posts-data.ts` while strategy or explore shows it,
   the owner's needs every 60 s, never while the tab is hidden, aborted on leaving, doubling to a minute after a failure. The
   I8 allow-list entry in `ui-invariants.contract.test.ts` is reworded to say exactly that.
 - **UI.**
@@ -453,7 +479,8 @@ empty slot.
     `ui-posts-model.ts`; an "n new" row; the rows; a "Show more" footer.
   - **A row** flies the map to its building (strategy) and opens the card on its face: an alert opens Logs, a PR opens PRs, a
     decision or thread opens Thread. A decision answers in place. In explore a row with a building opens strategy on it.
-  - **A row with no building** opens its card anchored under the bell, with no fly.
+  - **A row with no building** opens its card anchored under the bell, with no fly, in explore as well as strategy. Both this and the row-with-a-building rule are plan defaults (section 2a).
+- **Owner only.** Visitors and signed-out players get no bell (a plan default).
   - Shipped patterns: GitHub's and Steam's bells; Civilization VI's pinned "must act" notifications.
 
 ### 7.4 Every feature R9 removes, and its new home
@@ -478,13 +505,13 @@ Kept: `faceBundles`, `useFace`, `ResidentFace`, `ControlRoom`, `Grip`, `PrsFace`
 
 ## 8. Suggestions: `ui-radial-suggest.ts`
 
-- **Source.** `suggest(kind, c): Leaf[]`, a pure function of the `UiState` plus a few scene asks: a waiting ask, the unread
+- **Source.** `suggest(c, path): Leaf[]`, where `path` is the level shown, a pure function of the `UiState` plus a few scene asks: a waiting ask, the unread
   counts, the `needsList` pinned count, PvP and the focus's resident. It runs once per opening, inside `resolve`. There is no
   refresh.
 - **v1 sources** (none in combat): an ask waiting gives "Answer ask" (write); unread mail or chat gives "Mail (n)" (nav);
   owner needs give "Needs you (n)" (nav, opens the bell); a rider with PvP on both sides gives "Attack" (write); a building
   focus with a resident gives "Talk" (nav). The `slot` and `self` places get none.
-- **Where.** Every empty slot at any level, so a drilled group's free slots take them too. The place's own suggestions come
+- **Where.** Every empty slot at any level. A drilled level gets the suggestions for that group, minus the tiles it already shows. The place's own suggestions come
   before the global ones.
 - **Ranking.** Score: needs 3, an ask 2, an unread 1, context 0. Ties go by id, so the order is stable. A suggestion is dropped
   when it is shut, hidden or already shown.
