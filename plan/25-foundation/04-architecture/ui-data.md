@@ -111,7 +111,7 @@ editing layout data"; no live editor, no per-player layouts).
 ### The faces' limits
 
 Defaults, tweakable in the layout:
-- Metrics: at most 4 series, windows 15 min, 1 h and 24 h, no query editor.
+- Metrics: at most 4 series, windows 15 min, 1 h, 24 h and 7 d, no query editor.
 - Logs: the last 200 lines, a level filter, a text search and a live tail.
 - Spans: the last 20 traces and one waterfall (Tempo keeps 72 h).
 - Each face has "Open in Grafana ›", the URL atlas sent with the frame. No Grafana in a frame.
