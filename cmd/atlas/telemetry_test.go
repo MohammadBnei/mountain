@@ -405,6 +405,13 @@ func TestTelemetryCanned(t *testing.T) {
 	if len(m) != 4 || m[0].Name != contract.TelemetrySeries[0].Name || len(m[0].Points) != 72 {
 		t.Errorf("canned metrics: %d series", len(m))
 	}
+	m7 := canned.Frame("repo:x", telemetryv1.Face_FACE_METRICS, telemetryv1.Window_WINDOW_7D, "", now).GetMetrics().GetSeries()
+	if len(m7) != 4 || len(m7[0].Points) != 84 {
+		t.Fatalf("canned 7d metrics: %d series", len(m7))
+	}
+	if d := m7[0].Points[1].AtMs - m7[0].Points[0].AtMs; d != 2*60*60*1000 {
+		t.Errorf("7d step %d ms, want 2 h", d)
+	}
 	if l := canned.Frame("repo:x", telemetryv1.Face_FACE_LOGS, 0, "", now).GetLogs().GetLines(); len(l) != contract.TelemetryLogsMax {
 		t.Errorf("canned logs: %d", len(l))
 	}
@@ -415,5 +422,15 @@ func TestTelemetryCanned(t *testing.T) {
 	}
 	if s := canned.Frame("repo:x", telemetryv1.Face_FACE_SPANS, 0, "", now).GetSpans().GetTraces(); len(s) != contract.TelemetrySpansMax {
 		t.Errorf("canned spans: %d", len(s))
+	}
+}
+
+func TestFaceArgsWindow7d(t *testing.T) {
+	w, err := faceArgs(telemetryv1.Face_FACE_METRICS, telemetryv1.Window_WINDOW_7D, "")
+	if err != nil || w != telemetryv1.Window_WINDOW_7D {
+		t.Fatalf("7d: %v, %v", w, err)
+	}
+	if _, err := faceArgs(telemetryv1.Face_FACE_METRICS, telemetryv1.Window(99), ""); err == nil {
+		t.Error("an unknown window was accepted")
 	}
 }

@@ -91,7 +91,7 @@ func faceArgs(face telemetryv1.Face, window telemetryv1.Window, contains string)
 		window = telemetryv1.Window_WINDOW_1H
 	}
 	if _, ok := contract.TelemetryWindows[window.String()]; !ok {
-		return 0, connect.NewError(connect.CodeInvalidArgument, errors.New("window: 15m, 1h or 24h"))
+		return 0, connect.NewError(connect.CodeInvalidArgument, errors.New("window: 15m, 1h, 24h or 7d"))
 	}
 	if len(contains) > contract.TelemetryContainsMax {
 		return 0, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("contains: at most %d bytes", contract.TelemetryContainsMax))

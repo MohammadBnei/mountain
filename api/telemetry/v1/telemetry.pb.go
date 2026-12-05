@@ -90,6 +90,7 @@ const (
 	Window_WINDOW_15M         Window = 1
 	Window_WINDOW_1H          Window = 2
 	Window_WINDOW_24H         Window = 3
+	Window_WINDOW_7D          Window = 4
 )
 
 // Enum value maps for Window.
@@ -99,12 +100,14 @@ var (
 		1: "WINDOW_15M",
 		2: "WINDOW_1H",
 		3: "WINDOW_24H",
+		4: "WINDOW_7D",
 	}
 	Window_value = map[string]int32{
 		"WINDOW_UNSPECIFIED": 0,
 		"WINDOW_15M":         1,
 		"WINDOW_1H":          2,
 		"WINDOW_24H":         3,
+		"WINDOW_7D":          4,
 	}
 )
 
@@ -967,14 +970,15 @@ const file_telemetry_v1_telemetry_proto_rawDesc = "" +
 	"\fFACE_METRICS\x10\x01\x12\r\n" +
 	"\tFACE_LOGS\x10\x02\x12\x0e\n" +
 	"\n" +
-	"FACE_SPANS\x10\x03*O\n" +
+	"FACE_SPANS\x10\x03*^\n" +
 	"\x06Window\x12\x16\n" +
 	"\x12WINDOW_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"WINDOW_15M\x10\x01\x12\r\n" +
 	"\tWINDOW_1H\x10\x02\x12\x0e\n" +
 	"\n" +
-	"WINDOW_24H\x10\x032\xb2\x01\n" +
+	"WINDOW_24H\x10\x03\x12\r\n" +
+	"\tWINDOW_7D\x10\x042\xb2\x01\n" +
 	"\x10TelemetryService\x12N\n" +
 	"\x04Read\x12\x1f.atlas.telemetry.v1.ReadRequest\x1a .atlas.telemetry.v1.ReadResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\x05Watch\x12 .atlas.telemetry.v1.WatchRequest\x1a!.atlas.telemetry.v1.WatchResponse0\x01B?Z=github.com/MohammadBnei/mountain/api/telemetry/v1;telemetryv1b\x06proto3"

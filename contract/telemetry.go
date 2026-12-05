@@ -43,11 +43,12 @@ type TelemetryWindow struct {
 	Grafana          string // Explore's relative "from"
 }
 
-// TelemetryWindows are the windows, by atlas.telemetry.v1.Window's name; each gives 60 to 72 points.
+// TelemetryWindows are the windows, by atlas.telemetry.v1.Window's name; each gives 60 to 84 points.
 var TelemetryWindows = map[string]TelemetryWindow{
 	"WINDOW_15M": {15 * time.Minute, 15 * time.Second, 2 * time.Minute, "now-15m"},
 	"WINDOW_1H":  {time.Hour, time.Minute, 2 * time.Minute, "now-1h"},
 	"WINDOW_24H": {24 * time.Hour, 20 * time.Minute, 20 * time.Minute, "now-24h"},
+	"WINDOW_7D":  {7 * 24 * time.Hour, 2 * time.Hour, 2 * time.Hour, "now-7d"},
 }
 
 // TelemetrySeries is the Metrics face's series, in order (at most 4), and the unit of each.

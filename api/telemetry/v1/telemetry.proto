@@ -36,6 +36,7 @@ enum Window {
   WINDOW_15M = 1;
   WINDOW_1H = 2;
   WINDOW_24H = 3;
+  WINDOW_7D = 4;
 }
 
 message ReadRequest {
