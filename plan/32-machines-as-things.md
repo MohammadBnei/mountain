@@ -57,7 +57,8 @@ carries that name. Plan 32 is a **skin layer over Tinker**, not a second languag
 sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
 
 - **Forms.** A mill, a forge and an app building are each a Thing with a skin. The rule "role = shape" holds. The
-  grammar's domains supply labels, icons and skins only.
+  grammar's domains supply labels, icons and skins only; a host's theme words (below) override a label in that
+  host only.
 - **Conditions map onto the grammar's existing status rows**, with no new rows:
   - offline or not ready: `failed` (hue and ✕);
   - an alert that needs the owner: "your turn" (amber and ▶), which is the LED's "needs you"; any other alert:
@@ -89,7 +90,7 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   export, so we can have a clean interface!"
   - The language exports semantic names only: node states, statuses, unknown and stale, behaviours, link kinds,
     event kinds and item key slots. No colour lives in the engine or the presenter.
-  - Each projector supplies a Theme that maps every name to its colour, glyph or shape. The sandbox ships an
+  - Each projector supplies a Theme that maps every name to its colour, glyph, shape and label. The sandbox ships an
     Okabe-Ito theme; the game ships a Ukubi-token theme, and plan 32's skins (mill, forge, building) are part of
     the game's projector.
   - Every theme keeps the rule: hue shows status only, always with a glyph, and the theme passes a deuteranopia
@@ -104,7 +105,8 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
     simulated by the model;
   - the host's **theme** (above). It also holds the host's **words**: a label override per id. Tinker worlds keep
     real ids and plain labels (`ct:forgejo`, "Forgejo"); the game's theme maps them to its own names and looks
-    (the Bibliotech, a mill, a forge). The same world reads "Forgejo" in the sandbox and "the Bibliotech" in the
+    (`ct:forgejo` reads "the Bibliotech"; `host:` Proxmox hosts take the mill skin and `node:` ids the forge skin). In
+    the host, its words win over the world's plain label. The same world reads "Forgejo" in the sandbox and "the Bibliotech" in the
     game, and neither side edits the other;
   - **components:** a circuit defined once with parameters (for example a "k8s node"), placed N times, drawn
     collapsed and opened on select.
@@ -113,8 +115,7 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   "Proxmox host" component, so the game's drill-down opens the component in place (the Ids bullet's drill-down).
 
   Order on Tinker's side: engine v5 first, then the sandbox's cut-over (its page moves onto the new engine), then
-  this interface design (ports,
-  bindings, effects, components, theme), then the package extraction. The game is the first real host, so the
+  this interface design (ports, bindings, effects, components, theme with its words), then the package extraction. The game is the first real host, so the
   interface design comes to the game for review before it is extracted.
 - **Not settled here:**
   - the shared contract: Tinker's engine v5 is being specified (world state versus item state, six node
@@ -214,8 +215,9 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
    - Forgejo is `ct:forgejo` (group `delivery`), with the runners in group `build`. Forgejo is also the moon
      `ext:forgejo`, and the build settles which one it is.
    - Garage is `ct:garage-storage` (`data/s3`).
-3. **Rename "forge" for Forgejo to Bibliotech in the game's code and words.** Ids stay as they are (`ct:forgejo`); the
-   name lives in the game's theme words:
+3. **Stop calling Forgejo "forge" in the game.** Ids stay as they are (`ct:forgejo`). What the player reads comes
+   from the theme's words ("the Bibliotech"). Code names that say "forge" for Forgejo are renamed too, so "forge"
+   means one thing in the code as in the world:
    - the forge PRs and the forge feed (`ui-posts-model.ts`, plan/30's wording);
    - in `realms.yaml probes`, drop the stale `guest-mill: ct:hermesagent` row. `guest-forge` is a live blackbox
      target name (infra `gitops/platform/values/blackbox-exporter/values.yaml`, matched by `joinProbes` in
