@@ -53,6 +53,10 @@ Facts this plan rests on, all checked on origin/main on 2026-12-12:
 5. **A turn report on arrival, backed by a persistent history store** (new server work). The full screen became the tree's "since you left" line and dots, with the report one click away.
 6. **Capacity is shown, labelled "k8s cluster".**
 7. **No new ledger face.** The tree in Places is the ledger.
+9. **Answers to section 10 (2026-12-12):** the gap is 2 h; retention is 30 days; Arcane and Cockpit stay; **each reader picks their own theme.**
+10. **The themes move to ukubi-ui.** The owner reversed ukubi-ui's rule "not shared, on purpose: fonts, radii, colours". Products now harmonise on subtle shared primitives.
+11. **Tailwind v4 in the game's web client**, for new components first.
+
 8. **The cascade waits for a pod-placement source.** No plan schedules one yet: plan 32 says "there is no pod-to-node edge" (`32-machines-as-things.md:180-181`), and its build step 1 does not add one. When the source exists, the cascade is modelled in Tinker as cause links, and the report groups by `claimChain`'s leaf set. Tinker is spike code today (`dev/spikes/projection-vocab/present.ts`) until plan 32's library extraction.
 
 ## 3. Layout
@@ -131,27 +135,53 @@ The game proxies it the way it proxies `/api/feed` (`internal/play/feed.go`).
 - one fault is one line, grouped by the alert's node or target label until the cascade exists;
 - partial when a gap overlaps the time away.
 
-## 7. Themes
+## 7. Themes and styling
 
-Five themes join `THEMES` (`theme.ts`) and `game.Themes()` (`game/showcase.go:53`): `blueprint`, `ledger`, `daylight`, `holo`, `transit`. They are token values in `tokens.css` only.
-- **The switch is the existing control-room setting** (`themeSection`, `ui-control.ts`). Each name gets a word in `THEME_WORDS`.
-- **The default stays Arcane.** Today the theme is one choice for every page, the HUD and the visitor page alike, and there is no per-layer default. The owner picks Blueprint in the setting. This holds until open question 4 is answered.
-- **Each theme has a light and a dark block,** as `theme.test.ts` requires and the scheme-only tokens expect:
-  - Blueprint light is white paper with blue lines;
-  - Daylight dark is a night map;
-  - Ledger, Holo and Transit get a light pair too.
-- **Fonts: the self-hosted Jost and JetBrains Mono only.** Blueprint and Holo set more text in JetBrains Mono. No new font files.
-- **The layout uses tokens only.** A theme is colours, corner radius, row height (24 to 28 px) and effects (grid, glow, scanlines). It never changes the zones or the glyphs.
+### Themes live in ukubi-ui
 
-**Checks:**
-1. The theme test runs over every name in `THEMES`.
-2. It keeps `tokens.css`'s AA text pairs (4.5:1).
-3. Each status hue carries a glyph and has 3:1 contrast with the surface.
-4. The status hues stay apart under simulated deuteranopia.
+- **The source is `themes.json` in ukubi-ui:** seven themes (Arcane, Cockpit, Blueprint, Ledger, Daylight, Holo, Transit), each with a light and a dark block.
+- **The generator** is `tools/gen.py`, as it already does for `motion.json`. It emits:
+  - `dist/themes.css`: `:root[data-theme="x"]` blocks, with light and dark by `prefers-color-scheme`;
+  - a Tailwind v4 preset: the roles as `@theme` variables, the 4 px spacing scale, row heights and hairlines;
+  - the Dart values.
+- **Role names stay the game's** (`--accent`, `--accent-2`, `--edge`, `--text`, `--text-muted`, `--surface`, `--game-hot`, `--game-energy` and the states). In-flight game code reads them by name. daisyUI's names are not adopted.
+- **ukubi-ui's check runs over every theme:**
+  - the AA text pairs (4.5:1);
+  - each status hue carries a glyph and has 3:1 contrast with the surface;
+  - the status hues stay apart under simulated deuteranopia;
+  - the light and dark pairs exist.
 
-These are the rules of Tinker's `checkTheme` too. Once plan 32 extracts the library, the game's Tinker Theme reads the same tokens, so one switch changes both. Until then, nothing links them.
+  These are also Tinker's `checkTheme` rules. Once plan 32 extracts the library, the game's Tinker Theme reads the same roles.
+- **The game imports** `@ukubi/ui/themes.css` (it already depends on `@ukubi/ui`). `tokens.css` keeps only what is the game's own: map paper, the Guard's stone, glass, fonts. Since the themes' colours come from ukubi-ui, `colours.test.ts`'s "only `tokens.css` has colour literals" widens to "`tokens.css` plus the vendored `themes.css`".
+- **Fonts:** the self-hosted Jost and JetBrains Mono only (CSP `default-src 'self'`).
 
-Budget: `dev/budgets.sh` checks only JS and wasm. Add a CSS line for `tokens.css` with the five sets in it.
+### Each reader picks their own theme
+
+- **The owner:** `game.SettingTheme`, as today.
+- **A signed-in visitor:** their pick is kept in the visitor store (`internal/visitors`, gamedb's `game_visitors`).
+- **An anonymous reader:** their pick stays in the browser (`THEME_KEY`, `theme.ts`).
+- **Until a reader picks:** the owner's setting is the default, as served today through `/api/town` (`town/public.go:81`).
+- **The switch** sits in the reader's settings, not only in the control room. The control room's line "It follows each reader's light or dark setting" (`ui-control.ts:435`) is updated to match.
+
+### Tailwind v4 in the game's web client
+
+Scope: new components first (plan 33's tree, map tint and panel). The old stylesheets move over only when a change touches them, and each is deleted once empty.
+
+Constraints from the sessions that own the HUD and strategy files (2026-12-12):
+1. **Dist equality.** Tailwind and `@tailwindcss/cli` are pinned exactly (no caret), with the lockfile committed. Its step runs inside `bun run build`, which CI's `web` job calls. The output must not depend on file order (check the `@source` globs). The generated CSS is committed and reproduced by CI. First, check whether `cmd/game/web/*.css` is bundled into the dist or served raw.
+2. **Content scanning.** Utilities are written as literal strings; computed class names are safelisted. A class Tailwind cannot see is not emitted.
+3. **Hooks stay.** The HUD fixture and journeys select by ids and semantic classes (`#dock .slot`, `.slot.ult`, `#ask`, `[data-touch]`, …). Utilities go beside them, never instead of them.
+4. **Biome 2.6.4** gets `css.parser.tailwindDirectives: true` in `biome.json`, or the generated file is excluded.
+5. **The HUD fixture stays stable.** The first PR leaves the old sheets untouched, and a local `dev/hud-fixture.mjs` run proves it.
+6. **Budgets.** `dev/budgets.sh` gains a CSS line.
+7. **Reduced motion.** Any animation utility has its reduced-motion variant. The one-clock rules are unaffected.
+8. **The rule for fleet workers**, written into ukubi-game's CLAUDE.md: "New components use Tailwind utilities with the theme's `@theme` roles. No colour literal outside `tokens.css` and the vendored `themes.css`."
+9. **Files in flight.** These wait until their PRs land, and their owners are pinged first:
+   - #529: `ui-strategy.tsx`, the inbox, `ui-strategy-feed.ts`;
+   - #547: `talk.css`;
+   - the game foundation session's dock work: `hud-dock.css`, `ui-dock.tsx`, `ui-fast.ts`, `world-dock.ts`, `ui-radial*`, `ui-people.tsx`, `ui-ask.tsx`.
+
+Budget: plan 33's tree and panel are the first users. Tailwind v4 emits only the classes it finds, so the sheet starts small.
 
 ## 8. What changes elsewhere
 
@@ -179,11 +209,17 @@ Strategy files are owned by the session working on plan 30 and the roster (`ui-s
    - `worst` ranks unknown;
    - tests for the order and the open rule.
 3. **The map tint** (S): island tint by worst state; fog dashed.
-4. **Themes** (M):
-   - the five token sets, light and dark;
-   - `THEMES`, `game.Themes()` and `THEME_WORDS`;
-   - the theme test over all of them;
-   - the CSS budget line.
+4. **Themes and Tailwind** (M, in two PRs):
+   - **ukubi-ui:** `themes.json` (seven themes, light and dark), its generator outputs (`themes.css`, the Tailwind preset, Dart), the checks, and a release.
+   - **The game:**
+     - Tailwind in `bun run build` (the constraints above);
+     - `@ukubi/ui/themes.css` imported;
+     - `THEMES`, `game.Themes()` and `THEME_WORDS` widened;
+     - each reader's own pick;
+     - the CLAUDE.md rule;
+     - the CSS budget line.
+
+   Step 2's tree can be built on Tailwind once the game PR lands. Until then it uses the existing sheets.
 5. **Health history in atlas** (M, mountain):
    - the migration and the writer at the `health` event;
    - the seed on start, the heartbeat and the retention;
@@ -195,9 +231,6 @@ Strategy files are owned by the session working on plan 30 and the roster (`ui-s
 7. **Mills and forges as places**, after plan 32 steps 1 and 2.
 8. **The cascade**, after a pod-placement source exists: in Tinker, with the report grouped by `claimChain`.
 
-## 10. Open for the owner
+## 10. Owner answers
 
-1. Is 2 h (the default) the right gap before "since you left" shows?
-2. Is the history retention 30 days?
-3. Do Arcane and Cockpit stay as themes beside the five, or go?
-4. Do visitors see the owner's theme, as today, or their own pick? This must be settled before step 4.
+All four were answered on 2026-12-12 (section 2, item 9). Nothing is open.
