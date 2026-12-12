@@ -361,17 +361,14 @@ func (p *promPoll) poll(ctx context.Context, now time.Time) error {
 	p.l.mu.Lock()
 	old := p.l.st
 	p.l.mu.Unlock()
-	if old.At == 0 { // a restart: history compares each app with the last state it stored
-		for id, ap := range apps {
-			if ap.Health != "" {
-				p.l.hist.observe(id, ap.Health)
-			}
+	for id, ap := range apps { // every poll: the writer's step() keeps the last state per id and dedupes, so an app first seen late still writes its first change
+		if ap.Health != "" {
+			p.l.hist.observe(id, ap.Health)
 		}
 	}
 	if old.At != 0 {
 		for _, id := range slices.Sorted(maps.Keys(apps)) {
 			if o, ok := old.Apps[id]; ok && o.Health != apps[id].Health && apps[id].Health != "" {
-				p.l.hist.observe(id, apps[id].Health)
 				p.l.event("health", id, fmt.Sprintf("%s: %s → %s", strings.TrimPrefix(id, "app:"), o.Health, apps[id].Health))
 			}
 		}

@@ -64,6 +64,13 @@ func TestStep(t *testing.T) {
 	if _, w := step(last, "app:new", "Healthy"); w {
 		t.Error("no change, no row")
 	}
+	// an app first seen after the first poll: observed every poll, its first change writes a row
+	if from, w := step(last, "app:late", "Healthy"); w {
+		t.Errorf("first sight wrote a row (from %q)", from)
+	}
+	if from, w := step(last, "app:late", "Degraded"); !w || from != "Healthy" {
+		t.Errorf("late app's first change: %q %v", from, w)
+	}
 }
 
 func TestObserveDropsWhenFull(t *testing.T) {
