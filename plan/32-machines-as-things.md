@@ -30,8 +30,8 @@ included. Terrain is the stage (the authored land, lore and villages) and carrie
   - a **Proxmox host is a mill** (a watermill);
   - a **Talos node is a forge** (a smithy), whether it is a VM or bare metal;
   - an **app** keeps the building kit.
-- **"Forge" means the Talos node in the world. Forgejo is the Bibliotech** (owner, 2026-12-12): a play on the French
-  "bibliothèque" and "tech". It is a proper noun, so it keeps its form in the English UI. It is not the
+- **"Forge" means the Talos node in the world. Forgejo is the Bibliotech** (owner, 2026-12-12): a play on words from
+  the French "bibliothèque". It is a proper noun, so it keeps its form in the English UI. It is not the
   conception's Library (episodes, lessons, skills), which keeps that name. The code that uses "forge" for Forgejo is
   renamed in the build (see below).
 - **Guests are links, never markers.** A VM or LXC is drawn as the thing its job makes it:
