@@ -71,8 +71,16 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   pods.
 - **Lines.** A solid line is a flow (items move) and a dashed line is a cause. A guest-to-host relation is neither,
   so it is a plain relation line that lights on select.
-- **Ids.** Both the game and the sandbox's `cluster` and services examples use atlas ids (`host:bnei`, the k8s
-  node names). A mill, forge or building opens into its circuit in the sandbox (drill-down).
+- **Ids (owner correction: "Esprimos and ryzen are not VM!").** The game and the sandbox's `cluster` and services
+  examples share one id shape:
+  - a k8s node is `node:<name>`: `node:esprimo-1`, `node:esprimo-2`, `node:ryzen`, `node:talos-gpu-1`;
+  - a machine is `host:<name>`: the Proxmox hosts (`host:bnei`, `host:server1`, `host:i9`, `host:ex-laptop`)
+    and the bare-metal machines (`host:esprimo-1`, `host:esprimo-2`, `host:ryzen`). Only a Proxmox host is drawn
+    as a mill; a bare-metal host is drawn by its node's forge, with no mill;
+  - a guest is `vm:<name>` or `ct:<name>`. The GPU node runs on `vm:talos-gpu-1` on `host:i9`;
+  - never `vm:` for bare metal.
+
+  A mill, forge or building opens into its circuit in the sandbox (drill-down).
 - **Themes (owner ruling, 2026-12-12):** "The one applying the projection chooses its color, but we should export
   variables for our states for the projector to connect to its own color. Same for behavior and anything we
   export, so we can have a clean interface!"
@@ -169,6 +177,8 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
      talos-cp-3 in `k8sPlacement` and lacks talos-gpu-1 on i9.
    - `cmd/atlas/live.go` fills Ready and `Land.Nodes` only for ids in the graph, so ryzen and the Esprimos get no
      levels today.
+   - Give k8s nodes their own `node:<name>` ids and key `Land.Nodes` by them, not by vm id (today the old
+     `var.nodes` path keys them as `vm:`). Bare-metal machines become `host:<name>` with no Proxmox role.
    - Take each node's role from `nodes.yaml`. `machines.go` labels every k8s node `control-plane,etcd`, which
      would make the worker talos-gpu-1 a control plane, and the quorum rule needs the real control planes.
    - Skip guests that terraform keeps stopped (`started = false`, talos-cp-3), and settle count-gated guests
