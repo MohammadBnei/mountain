@@ -180,6 +180,12 @@ Constraints from the sessions that own the HUD and strategy files (2026-12-12):
    - #547: `talk.css`;
    - the game foundation session's dock work: `hud-dock.css`, `ui-dock.tsx`, `ui-fast.ts`, `world-dock.ts`, `ui-radial*`, `ui-people.tsx`, `ui-ask.tsx`.
 
+As built (ukubi-game #616, 2026-12-13):
+- Utilities carry the `tw:` prefix (`tw:flex`, `tw:bg-surface`), so stock names such as `.fixed` or `.container` never collide with the old sheets.
+- There is no preflight, because it would restyle the old sheets.
+- The input is `cmd/game/tailwind/app.css`. The output is `web/dist/ukubi-tailwind.css`, linked after `tokens.css`.
+- A `data-theme` on an element previews that theme inside it. The control room's theme buttons use this as swatches.
+
 Budget: plan 33's tree and panel are the first users. Tailwind v4 emits only the classes it finds, so the sheet starts small.
 
 ## 8. What changes elsewhere
