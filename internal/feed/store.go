@@ -187,7 +187,7 @@ func (f *Feed) Ingest(r Raw) (stored bool) {
 		f.kbytes[big] -= old.size()
 		delete(f.seen, [2]string{old.Source, old.ID})
 		f.floor[big] = max(f.floor[big], old.Seq)
-		if old.Time.After(f.lostAt) {
+		if reported(old.Type) && old.Time.After(f.lostAt) { // only what Since returns can be missing from it
 			f.lostAt = old.Time
 		}
 		f.dropped++
