@@ -183,6 +183,7 @@ Constraints from the sessions that own the HUD and strategy files (2026-12-12):
 As built (ukubi-game #616, 2026-12-13):
 - Utilities carry the `tw:` prefix (`tw:flex`, `tw:bg-surface`), so stock names such as `.fixed` or `.container` never collide with the old sheets.
 - There is no preflight, because it would restyle the old sheets.
+- Biome: the Tailwind input sits outside `biome.json`'s includes, and the generated sheet is not linted. This is constraint 4's second option; `tailwindDirectives` is not set.
 - The input is `cmd/game/tailwind/app.css`. The output is `web/dist/ukubi-tailwind.css`, linked after `tokens.css`.
 - A `data-theme` on an element previews that theme inside it. The control room's theme buttons use this as swatches.
 
