@@ -53,11 +53,10 @@ Facts this plan rests on, all checked on origin/main on 2026-12-12:
 5. **A turn report on arrival, backed by a persistent history store** (new server work). The full screen became the tree's "since you left" line and dots, with the report one click away.
 6. **Capacity is shown, labelled "k8s cluster".**
 7. **No new ledger face.** The tree in Places is the ledger.
+8. **The cascade waits for a pod-placement source.** No plan schedules one yet: plan 32 says "there is no pod-to-node edge" (`32-machines-as-things.md:180-181`), and its build step 1 does not add one. When the source exists, the cascade is modelled in Tinker as cause links, and the report groups by `claimChain`'s leaf set. Tinker is spike code today (`dev/spikes/projection-vocab/present.ts`) until plan 32's library extraction.
 9. **Answers to section 10 (2026-12-12):** the gap is 2 h; retention is 30 days; Arcane and Cockpit stay; **each reader picks their own theme.**
 10. **The themes move to ukubi-ui.** The owner reversed ukubi-ui's rule "not shared, on purpose: fonts, radii, colours". Products now harmonise on subtle shared primitives.
 11. **Tailwind v4 in the game's web client**, for new components first.
-
-8. **The cascade waits for a pod-placement source.** No plan schedules one yet: plan 32 says "there is no pod-to-node edge" (`32-machines-as-things.md:180-181`), and its build step 1 does not add one. When the source exists, the cascade is modelled in Tinker as cause links, and the report groups by `claimChain`'s leaf set. Tinker is spike code today (`dev/spikes/projection-vocab/present.ts`) until plan 32's library extraction.
 
 ## 3. Layout
 
