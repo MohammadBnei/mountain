@@ -104,10 +104,12 @@ There is no top bar. The realm row at the head of the tree holds what a top bar 
 
 ## 6. History and the turn report
 
+**The gap** before "since you left" shows is 2 h by default (open question 1).
+
 **Health history lives in atlas.** Atlas already makes `health` events in its live frame and has Postgres with migrations it applies itself. It persists them:
-- a table `health_history` (`at`, `id` the atlas id, `from`, `to`), one row per transition, written where the frame's `health` event is made;
+- a table `health_history` (`at`, `kind`, `id`, `from`, `to`): `kind` is `health` (a transition, written where the frame's `health` event is made) or `beat` (a heartbeat, with no id, from or to);
 - on start, atlas seeds the last state per id from the table, so a restart makes no false transitions;
-- a heartbeat row every minute, so a gap (atlas down) is known and the report says **partial** instead of guessing;
+- a `beat` row every minute. `since(t)` reports a gap wherever two beats are more than 3 min apart, and the report then says **partial** instead of guessing;
 - retention is 30 days, deleted by atlas.
 
 Island rows are rolled up from their places at read time, so they need no rows of their own.
@@ -116,7 +118,7 @@ Island rows are rolled up from their places at read time, so they need no rows o
 
 **Last seen** is the owner's last page poll before the gap. The game server already tracks it (`tw.seen`, `internal/play/town.go:290-304`). The server writes it to the game log as one event when a gap of at least the threshold ends: the log is append-only, and the runtime role may insert.
 
-**One read endpoint** in atlas, `since(t)`, returns:
+**One read endpoint** in atlas, `since(t)`, returns, in the bridge's own vocabulary (`alert.firing`, `alert.resolved`, `deploy.*`, the PR events: mountain `internal/feed/event.go:31`):
 - the health transitions;
 - the bridge events;
 - the gaps.
@@ -133,7 +135,7 @@ The game proxies it the way it proxies `/api/feed` (`internal/play/feed.go`).
 
 Five themes join `THEMES` (`theme.ts`) and `game.Themes()` (`game/showcase.go:53`): `blueprint`, `ledger`, `daylight`, `holo`, `transit`. They are token values in `tokens.css` only.
 - **The switch is the existing control-room setting** (`themeSection`, `ui-control.ts`). Each name gets a word in `THEME_WORDS`.
-- **The default stays Arcane.** The theme is one choice for every page, the HUD and the visitor page alike, and there is no per-layer default. The owner picks Blueprint in the setting.
+- **The default stays Arcane.** Today the theme is one choice for every page, the HUD and the visitor page alike, and there is no per-layer default. The owner picks Blueprint in the setting. This holds until open question 4 is answered.
 - **Each theme has a light and a dark block,** as `theme.test.ts` requires and the scheme-only tokens expect:
   - Blueprint light is white paper with blue lines;
   - Daylight dark is a night map;
@@ -163,9 +165,14 @@ Budget: `dev/budgets.sh` checks only JS and wasm. Add a CSS line for `tokens.css
 
 ## 9. Build steps
 
-Strategy files are owned by the session working on plan 30 and the roster (`ui-strategy.tsx`, the inbox). Edits there wait for ukubi-game #529 to merge. New code goes in new files, with mount lines only.
+Strategy files are owned by the session working on plan 30 and the roster (`ui-strategy.tsx`, the inbox, `ui-strategy-feed.ts`). Steps 1 and 2 edit them, so they start after ukubi-game #529 merges. New code goes in new files, with mount lines only.
 
-1. **One needs count** (S): the function, its test, and the four callers.
+1. **One needs count** (S): the function and its test, called from:
+   - the left badge (`ui-strategy.tsx:372-373`);
+   - the Menu dot (`ui-menu.tsx:81`, which reads `s.facts.needs` today);
+   - the cluster tile (`ui-strategy-feed.ts:200`): it changes from decisions only to the full count;
+   - #529's roster row;
+   - the realm row, once step 2 adds it.
 2. **The tree, without ages and dots** (M):
    - a new `ui-tree.tsx` plus a pure `tree-model.ts` (order, open rule, fold "N healthy");
    - it replaces the Places section's list;
@@ -190,7 +197,7 @@ Strategy files are owned by the session working on plan 30 and the roster (`ui-s
 
 ## 10. Open for the owner
 
-1. Is the gap before "since you left" shows 2 h?
+1. Is 2 h (the default) the right gap before "since you left" shows?
 2. Is the history retention 30 days?
 3. Do Arcane and Cockpit stay as themes beside the five, or go?
 4. Do visitors see the owner's theme, as today, or their own pick? This must be settled before step 4.
