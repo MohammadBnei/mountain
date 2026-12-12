@@ -81,7 +81,7 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   - a guest is `vm:<name>` or `ct:<name>`. The GPU node runs on `vm:talos-gpu-1` on `host:i9`;
   - never `vm:` for bare metal.
 
-  A mill, forge or building opens into its circuit in the sandbox (drill-down).
+  A mill, forge or building opens into its circuit (drill-down; see the host interface below).
 - **Themes (owner ruling, 2026-12-12):** "The one applying the projection chooses its color, but we should export
   variables for our states for the projector to connect to its own color. Same for behavior and anything we
   export, so we can have a clean interface!"
@@ -96,21 +96,27 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   and never changes the logic. It does so through:
   - **ports** declared on nodes:
     - **in-ports (bindings):** real events drive a state or a source;
-    - **out-ports (effects):** a node asks for something outside;
-  - the host chooses which ports it plugs in, and whether each one is sim or real. An unplugged out-port is
-    simulated by the model;
-  - its **theme** (above);
-  - **components:** a circuit defined once with parameters (for example a "k8s node"), placed N times, drawn
-    collapsed and opened on select. This is the game's drill-down: a forge is a placed "k8s node" component, and
-    a mill is a placed "Proxmox host" component.
+    - **out-ports (effects):** a node asks for something outside.
 
-  Order on Tinker's side: engine v5 first, then the sandbox's cut-over, then this interface design (ports,
+    The host chooses which ports it plugs in, and whether each one is sim or real. An unplugged out-port is
+    simulated by the model;
+  - the host's **theme** (above);
+  - **components:** a circuit defined once with parameters (for example a "k8s node"), placed N times, drawn
+    collapsed and opened on select.
+
+  This plan's reading, not part of the ruling: a forge would be a placed "k8s node" component and a mill a placed
+  "Proxmox host" component, so the game's drill-down opens the component in place (the Ids bullet's drill-down).
+
+  Order on Tinker's side: engine v5 first, then the sandbox's cut-over (its page moves onto the new engine), then
+  this interface design (ports,
   bindings, effects, components, theme), then the package extraction. The game is the first real host, so the
   interface design comes to the game for review before it is extracted.
 - **Not settled here:**
   - the shared contract: Tinker's engine v5 is being specified (world state versus item state, six node
     display states). **Code nothing against today's `WorldShape` (v4).** The contract will be the v5 world shape
-    plus its event list.
+    plus its event list;
+  - the host interface: the shapes of ports, bindings, effects and components are unsettled until Tinker's
+    interface design is reviewed by the game. Code nothing against them before that.
 
 ## The projection rule
 
