@@ -51,6 +51,19 @@ func TestPartial(t *testing.T) {
 	}
 }
 
+func TestHistoryBodyTruncated(t *testing.T) {
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		n    int
+		want bool
+	}{{histLimit - 1, false}, {histLimit, true}} {
+		b := historyBody(make([]transition, c.n), nil, nil, t0, t0, false)
+		if b["truncated"] != c.want || b["partial"] != c.want {
+			t.Errorf("%d rows: truncated=%v partial=%v, want both %v", c.n, b["truncated"], b["partial"], c.want)
+		}
+	}
+}
+
 func TestStep(t *testing.T) {
 	last := map[string]string{"app:a": "Healthy"} // seeded from the table
 	if _, w := step(last, "app:a", "Healthy"); w {

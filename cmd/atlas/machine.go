@@ -232,7 +232,7 @@ func (g *gate) bearerFirst(pattern string, h, next http.Handler) http.Handler {
 		case g.machine == nil:
 			unauthorized(w, "no machine principal is configured")
 		case !allowed:
-			unauthorized(w, "the machine principal reads the town's, the telemetry and the feed routes only")
+			unauthorized(w, "the machine principal reads the town's, the telemetry, the feed routes and the history only")
 		default:
 			exp, err := g.machine.verify(tok, time.Now())
 			if err != nil {
