@@ -30,8 +30,10 @@ included. Terrain is the stage (the authored land, lore and villages) and carrie
   - a **Proxmox host is a mill** (a watermill);
   - a **Talos node is a forge** (a smithy), whether it is a VM or bare metal;
   - an **app** keeps the building kit.
-- **"Forge" means the Talos node in the world. Forgejo gets another in-game name.** The name is open; "the
-  archive" is a suggestion. The code that uses "forge" for Forgejo is renamed in the build (see below).
+- **"Forge" means the Talos node in the world. Forgejo is the Bibliotech** (owner, 2026-12-12): a play on the French
+  "bibliothèque" and "tech". It is a proper noun, so it keeps its form in the English UI. It is not the
+  conception's Library (episodes, lessons, skills), which keeps that name. The code that uses "forge" for Forgejo is
+  renamed in the build (see below).
 - **Guests are links, never markers.** A VM or LXC is drawn as the thing its job makes it:
   - a Talos VM is a forge;
   - a service guest is part of its app's building.
@@ -209,7 +211,7 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
    - Forgejo is `ct:forgejo` (group `delivery`), with the runners in group `build`. Forgejo is also the moon
      `ext:forgejo`, and the build settles which one it is.
    - Garage is `ct:garage-storage` (`data/s3`).
-3. **Rename "forge" for Forgejo in the game's code and words:**
+3. **Rename "forge" for Forgejo to Bibliotech in the game's code and words:**
    - the forge PRs and the forge feed (`ui-posts-model.ts`, plan/30's wording);
    - in `realms.yaml probes`, drop the stale `guest-mill: ct:hermesagent` row. `guest-forge` is a live blackbox
      target name (infra `gitops/platform/values/blackbox-exporter/values.yaml`, matched by `joinProbes` in
@@ -245,4 +247,3 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
   district of their own.
 - Models: KayKit's medieval hexagon pack ships a watermill and a blacksmith. Start from them, or make a custom kit.
 - Whether mills and forges carry plan/30's stacks (`world-marks.ts`: open PR, agent at work, needs you).
-- Forgejo's in-game name.
