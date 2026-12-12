@@ -102,7 +102,10 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
 
     The host chooses which ports it plugs in, and whether each one is sim or real. An unplugged out-port is
     simulated by the model;
-  - the host's **theme** (above);
+  - the host's **theme** (above). It also holds the host's **words**: a label override per id. Tinker worlds keep
+    real ids and plain labels (`ct:forgejo`, "Forgejo"); the game's theme maps them to its own names and looks
+    (the Bibliotech, a mill, a forge). The same world reads "Forgejo" in the sandbox and "the Bibliotech" in the
+    game, and neither side edits the other;
   - **components:** a circuit defined once with parameters (for example a "k8s node"), placed N times, drawn
     collapsed and opened on select.
 
@@ -211,7 +214,8 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
    - Forgejo is `ct:forgejo` (group `delivery`), with the runners in group `build`. Forgejo is also the moon
      `ext:forgejo`, and the build settles which one it is.
    - Garage is `ct:garage-storage` (`data/s3`).
-3. **Rename "forge" for Forgejo to Bibliotech in the game's code and words:**
+3. **Rename "forge" for Forgejo to Bibliotech in the game's code and words.** Ids stay as they are (`ct:forgejo`); the
+   name lives in the game's theme words:
    - the forge PRs and the forge feed (`ui-posts-model.ts`, plan/30's wording);
    - in `realms.yaml probes`, drop the stale `guest-mill: ct:hermesagent` row. `guest-forge` is a live blackbox
      target name (infra `gitops/platform/values/blackbox-exporter/values.yaml`, matched by `joinProbes` in
