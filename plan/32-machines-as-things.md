@@ -1,6 +1,6 @@
 # 32 · Machines as things: mills and forges
 
-Status: decided 2026-12-12 (owner), after one fresh review (5 blockers, 7 fixes, 4 nits, all folded in below). Not
+Status: decided 2026-12-12 (owner), after two fresh reviews (round 1: 5 blockers, 7 fixes, 4 nits; round 2: 4 fixes, 3 nits; all folded in) and a sync with the visual-language session (the 3D projection sandbox), whose answers are §Shared grammar. Not
 built. The build gets its own plan and doubt cycle when it starts.
 
 Design page (owner-only claude.ai canvas, "Ukubi infra things: kit candidates"):
@@ -14,7 +14,7 @@ today in two built places, both from earlier plans:
 - **plan/17's underside** (built and live): one turtle per Proxmox host and one elephant per VM or LXC under the
   disc.
   - `town/disc.go` builds them from atlas's runs-on edges, and `internal/land` carries them.
-  - The client draws them in `cmd/game/websrc/world-underside.ts`.
+  - The client draws them in `cmd/game/websrc/world-under.ts`.
   - `world-chrome.ts` flies the camera there for alerts on hosts, VMs and containers.
   - `ui-strategy.tsx` has an "Underside" chip.
   - `town/mask.go` and `town/public.go` mask the turtles for visitors.
@@ -47,31 +47,63 @@ included. Terrain is the stage (the authored land, lore and villages) and carrie
   - the vessel, which is hard to read as a machine (kept in reserve for storage, where fill is the data);
   - the pack beast, which is not adapted.
 
+## Shared grammar (synced with the visual-language session, 2026-12-12)
+
+Plan 32 is a **skin layer over the visual-language grammar**, not a second language. That grammar is ukubi-docs
+`design/2026-12-11-visual-language-v0.md`, amended by `design/2026-12-12-visual-language-items-first.md`, with the
+sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
+
+- **Forms.** A mill, a forge and an app building are each a Thing with a skin. The rule "role = shape" holds. The
+  grammar's domains supply labels, icons and skins only.
+- **Conditions map onto the grammar's existing status rows**, with no new rows:
+  - offline or not ready: `failed` (hue and ✕);
+  - an alert that needs the owner: "your turn" (amber and ▶), which is the LED's "needs you"; any other alert:
+    `failed`;
+  - pressure: the level itself is magnitude (size or fill). Crossing a threshold gives `pending` (amber and its
+    glyph);
+  - maintenance or cordoned: a held world state, so a glyph with no status hue. It is a state, not a failure.
+- **Levels are size or fill, readable on a still frame.** Motion is for events only and breathing for durations
+  only. So fire height and heap size carry load. The mill's wheel turns only when something happens, never as a
+  rate.
+- **Unknown is a hollow outline with no hue.**
+- **Quorum loss is a fact, not staleness.** "API up" switches off, so the quorum mark is `failed`. Everything the
+  API would have told you while it is down (node and pod data) is stale: a hatch and an age stamp on the forges and
+  pods.
+- **Lines.** A solid line is a flow (items move) and a dashed line is a cause. A guest-to-host relation is neither,
+  so it is a plain relation line that lights on select.
+- **Ids.** Both the game and the sandbox's `cluster` and services examples use atlas ids (`host:bnei`, the k8s
+  node names). A mill, forge or building opens into its circuit in the sandbox (drill-down).
+- **Not settled here:**
+  - the palette: the Ukubi tokens or Okabe-Ito. It is the owner's call. The rule (status-only hue, always with a
+    glyph) wins either way. The Ukubi tokens must pass a deuteranopia check, and #ec8a72 against #e3bb7c is the
+    pair to test;
+  - the shared contract: the sandbox's engine v5 is being specified (world state versus item state, six node
+    display states). **Code nothing against today's `WorldShape` (v4).** The contract will be the v5 world shape
+    plus its event list.
+
 ## The projection rule
 
-This rule holds for every infra kind, present and future.
+This rule holds for every infra kind, present and future. Each part uses the shared grammar above.
 
 1. **Kind gives the kit.** You know what a thing is before you read a label.
-2. **Levels live in the form.** Continuous values drive the shape, never a colour:
-   - **mill:** wheel speed is host CPU, the sacks are host memory, the water is network in;
+2. **Levels live in the form,** as size or fill, never as a colour or a motion:
+   - **mill:** the flour dust is host CPU, the sacks are host memory, the water level is network in. The wheel
+     turns only on an event;
    - **forge:** fire height is CPU, the coal heap is memory, the smoke is traffic out.
 
    Memory is a heap in both kits. A level with no source is drawn at rest, never faked (see the gaps below).
-3. **Conditions get one badge.** A discrete condition is one badge with a glyph, a word and a status hue, shown
-   once. The badges are the same on every kit:
-   - pressure;
-   - maintenance (host) or cordoned (node);
-   - offline (host) or not ready (node);
-   - an alert.
+3. **Conditions get one badge,** shown once, the same on every kit and mapped as in §Shared grammar: pressure,
+   maintenance (host) or cordoned (node), offline (host) or not ready (node), an alert.
 4. **Relations light on select.** Examples: a guest on its host, a node's namespaces, an app on its database.
    Nothing is placed by a relation, so nothing moves (the strategy rule "nothing moves a building" holds).
 5. **"Needs you" stays the LED.** The amber marker or LED keeps its one meaning. A failing machine raises it only
    when a card asks the owner to act.
 6. **Unknown is never drawn as a fact** (00 R7.1).
-   - A node atlas cannot place (in neither `k8sPlacement` nor `bareMetal`) draws as unknown, not as bare metal.
-   - When etcd loses quorum the node states freeze: no NotReady mark, no eviction, no scheduling. Every forge then
-     shows its frame as stale, never as ready. Quorum is 2 of the 3 control planes, and it falls when a second
-     control plane goes down.
+   - A node atlas cannot place (in neither `k8sPlacement` nor `bareMetal`) draws as unknown (a hollow outline),
+     not as bare metal.
+   - When etcd loses quorum the node states freeze: no NotReady mark, no eviction, no scheduling. The quorum mark is
+     `failed`, and every forge and pod shows its frame as stale (hatch and age stamp), never as ready. Quorum is 2
+     of the 3 control planes, and it falls when a second control plane goes down.
 
 ## Today's machines
 
@@ -88,12 +120,13 @@ holds today (see the first build step).
 | New work | Neither Proxmox nor Talos | Pi 4 (.55): Pi-hole has no graph node and there is no network district yet |
 
 Cases the table leaves out:
-- **Retired talos-cp-3** (VM 210 on server1, stopped, destroy pending) is not drawn. Only terraform's
-  `started = false` says it exists, and atlas does not read it.
+- **Retired talos-cp-3** (VM 210 on server1, stopped, destroy pending) is not drawn. Atlas would read it as a
+  `vm:` guest of server1 (the `talos_cp_3` resource in infra `terraform/talos-vms.tf`), so build step 1 skips it.
 - **PBS runs on the i9 host itself**, not in a guest (`terraform/pbs.tf`). A host-installed service is part of the
   mill, shown in the mill's panel, not as a thing of its own.
-- **`ct:forgejo-drill`** is a count-gated throwaway guest that realms already places. A transient guest is a link
-  like any other while it exists, and disappears with it.
+- **`ct:forgejo-drill`** is a count-gated throwaway guest (`count = var.forgejo_drill ? 1 : 0`). Atlas reads what
+  terraform declares, not what runs, and ignores `count`, so today it is always in the graph. Build step 1 decides:
+  skip count-gated resources, or draw the drill always.
 
 ## Where the data comes from
 
@@ -129,18 +162,26 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
      talos-cp-3 in `k8sPlacement` and lacks talos-gpu-1 on i9.
    - `cmd/atlas/live.go` fills Ready and `Land.Nodes` only for ids in the graph, so ryzen and the Esprimos get no
      levels today.
+   - Take each node's role from `nodes.yaml`. `machines.go` labels every k8s node `control-plane,etcd`, which
+     would make the worker talos-gpu-1 a control plane, and the quorum rule needs the real control planes.
+   - Skip guests that terraform keeps stopped (`started = false`, talos-cp-3), and settle count-gated guests
+     (`ct:forgejo-drill`).
 2. **Give Forgejo and Garage a building** that their guests join, with `parent:` rows as Postgres has.
    - Forgejo is `ct:forgejo` (group `delivery`), with the runners in group `build`. Forgejo is also the moon
      `ext:forgejo`, and the build settles which one it is.
    - Garage is `ct:garage-storage` (`data/s3`).
 3. **Rename "forge" for Forgejo in the game's code and words:**
    - the forge PRs and the forge feed (`ui-posts-model.ts`, plan/30's wording);
-   - the old town role keys `guest-forge: ct:build-runner` and `guest-mill: ct:hermesagent` in
-     `realms.yaml probes`, which are retired.
+   - in `realms.yaml probes`, drop the stale `guest-mill: ct:hermesagent` row. `guest-forge` is a live blackbox
+     target name (infra `gitops/platform/values/blackbox-exporter/values.yaml`, matched by `joinProbes` in
+     `cmd/atlas/live.go`). Rename it only together with infra, or leave it as an internal target name.
+   - "mill" clashes too: `realms.yaml` gives the `platform/gpu` group the kit shape `mill`, and
+     `internal/yard/archetypes.go` has a "Mill Desk" on `building_watermill`. Give those another shape when the mill
+     kit lands.
 4. **Move the underside's jobs to the surface,** then strip its data and keep the lore:
    - the alert camera flight in `world-chrome.ts`;
    - the "Underside" chip in `ui-strategy.tsx`;
-   - the underside data in `/api/town` (`town/disc.go`, `internal/land`) and `world-underside.ts`;
+   - the underside data in `/api/town` (`town/disc.go`, `internal/land`) and `world-under.ts`;
    - the visitor masks in `town/mask.go` and `town/public.go`;
    - the per-host part of the `land` lens.
 
@@ -150,8 +191,8 @@ The game adds no new feed (the game session's rule). Everything goes through `/a
 
 - **plan/13:** already superseded by 17. Its land lens per host is replaced (build step 4).
 - **plan/17:** its underside is replaced by this plan, and the turtle and elephants stay as lore only.
-- **plan/18:** line 11 ("Everything else in 17 stands: … the turtles and elephants") and the turtle pins at lines
-  86 and 93 are superseded in part by this plan.
+- **plan/18:** its line "Everything else in 17 stands: … the turtles and elephants" and its turtle pins (`UnderOf`'s
+  turtle radius, "Go tests pin… the turtles") are superseded in part by this plan.
 - **plan/30:** "forge" for Forgejo is renamed (build step 3).
 - **Game ownership (ukubi-game, coordinate before touching):**
   - looks and lenses: `town-looks.ts`, `town-lenses.ts`, `world-lenses.ts`;
