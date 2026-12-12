@@ -88,7 +88,7 @@ func (h *healthLog) run(ctx context.Context) {
 	defer beat.Stop()
 	defer keep.Stop()
 	exec("INSERT INTO health_history (at, kind) VALUES ($1, 'beat')", time.Now()) // the app's clock, as the health rows' at
-	exec("DELETE FROM health_history WHERE at < now() - $1::interval", histKeep.String())
+	exec("DELETE FROM health_history WHERE at < now() - interval '30 days'") // histKeep
 	for {
 		select {
 		case <-ctx.Done():
@@ -100,7 +100,7 @@ func (h *healthLog) run(ctx context.Context) {
 		case <-beat.C:
 			exec("INSERT INTO health_history (at, kind) VALUES ($1, 'beat')", time.Now()) // the app's clock, as the health rows' at
 		case <-keep.C:
-			exec("DELETE FROM health_history WHERE at < now() - $1::interval", histKeep.String())
+			exec("DELETE FROM health_history WHERE at < now() - interval '30 days'") // histKeep
 		}
 	}
 }
