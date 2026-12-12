@@ -23,32 +23,37 @@ The first mockup showed everything at once: a top bar, a full turn-report screen
 Facts this plan rests on, all checked on origin/main on 2026-12-12:
 - **Strategy layout 3 (sv2) is the default** (`ui-strategy-feed.ts:39`). Its left zone holds one roster, the alerts and Places (`ui-layout.ts:126`).
 - **Needs you is counted in several places that do not agree:**
-  - the left badge counts the roster's needs plus alerts (`ui-strategy.tsx:364-365`);
+  - the left badge counts the roster's needs plus alerts (`ui-strategy.tsx:372-373`);
   - the cluster tile counts decisions only (`ui-strategy-feed.ts:200`);
-  - the Menu has its own dot (`ui-menu.tsx:80`).
+  - the Menu has its own dot (`ui-menu.tsx:81`).
 - **`worst` ranks only down and degraded** (`ui-strategy-feed.ts:157`), so an island where everything is unknown looks calm.
 - **A theme system exists.**
   - `THEMES = ['arcane', 'cockpit']` (`theme.ts`), keyed by `<html data-theme>` in `cmd/game/web/tokens.css`, each light and dark by `prefers-color-scheme`.
-  - It is the owner's pick for every page (`game.SettingTheme`, `game/showcase.go:49`), served to visitors through `/api/town` (`internal/play/town.go:240`).
+  - It is the owner's pick for every page and every visitor (`game.SettingTheme`, `game/showcase.go:47-56`; `town/public.go:81`), set in the control room (`themeSection`, `ui-control.ts:413-440`, labels in `THEME_WORDS`).
+  - `theme.test.ts` requires a light and a dark block for every theme. The wires and the Guard's stone follow the OS scheme only (`tokens.css:5`).
+  - The CSP has `default-src 'self'` (`internal/gate/gate.go:247`), so fonts are self-hosted: Jost and JetBrains Mono (`cmd/game/web/fonts/`).
   - `tokens.css` is the only stylesheet with colour literals (`colours.test.ts`).
 - **Nothing keeps history:**
   - the feed is an in-memory fold rebuilt from the bridge, and it drops its oldest events (mountain `internal/feed/store.go:22-24,164`);
   - atlas's live frame keeps 50 events (`cmd/atlas/live.go:47`);
   - the game has no last-seen time.
 
-  The game does have Postgres (gamedb, `game/pglog.go`, table `game_events`).
+  - The live frame's events are `alert.fire`, `alert.resolve`, `health`, `ready`, `probe` and `graph` (mountain `contract/live.go:96`). There is no deploy or PR kind.
+  - The bridge logs every deploy, PR and alert event, and atlas replays them from the start (mountain `cmd/atlas/feed.go:13,53`; `internal/feed/event.go:31,253`).
+  - Atlas has Postgres with migrations it applies itself (`cmd/atlas/graph.go:42-66`, `atlas_migrations`).
+  - A building's look has no since-time (`town/live.go:40-49`).
 - **Capacity:** `cpucap` and `memcap` are the cluster's allocatable CPU and memory. `diskcap` is persistent-volume capacity (mountain `contract/contract.go:17-20`). Proxmox hosts have no source (plan 32).
 
 ## 2. Owner decisions (2026-12-12)
 
 1. **Simple view, details on click, like a tree.**
-2. **Layout first; looks are themes on a switch.** All five drawn directions ship as themes: Blueprint, Ledger, Daylight map, Holo bridge, Transit. Blueprint is the default for the information layer.
+2. **Layout first; looks are themes on a switch.** All five drawn directions ship as themes: Blueprint, Ledger, Daylight map, Holo bridge, Transit. The owner liked Blueprint best.
 3. **Scope: the information layer only.** The 3D world (KayKit, terrain, light) keeps its look.
 4. **Counts come from observed health only.** When a forge fails, the buildings on it show their own harm, as observed. One fault never adds to a count by cascade.
 5. **A turn report on arrival, backed by a persistent history store** (new server work). The full screen became the tree's "since you left" line and dots, with the report one click away.
 6. **Capacity is shown, labelled "k8s cluster".**
 7. **No new ledger face.** The tree in Places is the ledger.
-8. **The cascade waits for plan 32 build step 1** (the machine graph and a pod-to-node edge). It will be modelled in Tinker as cause links, grouped by `claimChain`'s leaf set (Tinker, merged in ukubi-game #602).
+8. **The cascade waits for a pod-placement source.** No plan schedules one yet: plan 32 says "there is no pod-to-node edge" (`32-machines-as-things.md:180-181`), and its build step 1 does not add one. When the source exists, the cascade is modelled in Tinker as cause links, and the report groups by `claimChain`'s leaf set. Tinker is spike code today (`dev/spikes/projection-vocab/present.ts`) until plan 32's library extraction.
 
 ## 3. Layout
 
@@ -66,7 +71,7 @@ Strategy layout 3, unchanged in its zones:
 | Right (panel) | The selected item's details | Key numbers first, then the existing faces as tabs (Logs, Metrics, Thread, PRs) |
 | Bottom | Find bar | Unchanged |
 
-There is no top bar. The realm row at the head of the tree holds what a top bar would. So plan 24's "the top bar is gone" (decision 11, `24-hud.md:496`) stands.
+There is no top bar. The realm row at the head of the tree holds what a top bar would. So plan 24's "the top bar is gone" (decision 11, `24-hud.md:112`) stands.
 
 ## 4. The tree
 
@@ -74,7 +79,7 @@ There is no top bar. The realm row at the head of the tree holds what a top bar 
 1. **Realm row:** `✓ 48 · ! 3 · ✕ 1 · ◌ 24` and `◆ 3 need you`. Clicking it opens the k8s cluster stores (CPU, memory, PV disk: used over capacity) in the panel.
 2. **"Since you left" line:** `14 h away · 1 down, 2 recovered, 9 deploys`. Clicking it opens the turn report (section 6) in the panel. It shows only after a gap (see the open questions).
 3. **Islands (districts):** glyph of the worst state, name, then "not ok / total", or the total when all are ok.
-4. **Places (buildings, mills, forges):** glyph, name, a short reason when not ok (`5xx 38% · siege`, `forge · NotReady`), the age of the state, and a dot when it changed since you left. A healthy island's places fold into one "N healthy" row.
+4. **Places (buildings; mills and forges once plan 32 steps 1 and 2 land):** glyph, name, a short reason when not ok (`5xx 38% · siege`, `forge · NotReady`), the age of the state, and a dot when it changed since you left. The age and the dot need the history (section 6), so the first tree ships without them. A healthy island's places fold into one "N healthy" row.
 
 **Order and opening:**
 - Worst first at every level: down, then degraded, then unknown, then ok. Within a state, the most recent change first. This fixes `worst` (`ui-strategy-feed.ts:157`), which must rank unknown above ok.
@@ -92,48 +97,59 @@ There is no top bar. The realm row at the head of the tree holds what a top bar 
 
 | Number | Source | Note |
 |---|---|---|
-| ✓ ! ✕ ◌ | the live frame's building health (`/api/town/live`) | observed only; fog is unknown plus none |
-| ◆ need you | **one function** next to the `feed.needs` reader (`world-chrome.ts:254`, `needsBundle`) | the left badge, the Menu dot, the cluster tile and the realm row call it; #529 (roster foreman row) calls it too |
+| ✓ ! ✕ ◌ | the live frame's building health (`/api/town/live`) | observed only; ◌ counts `unknown` only. `none` (nothing to know, such as a workshop, `town/live.go`) is not counted |
+| ◆ need you | **one function** beside `needsBundle` (`ui-strategy-feed.ts:77`; `world-chrome.ts:254` writes `feed.needs`) | the left badge, the Menu dot, the cluster tile and the realm row call it; #529 (roster foreman row) calls it too |
 | Stores | atlas land lens (`Land.Capacity`, `cmd/atlas/live.go:530`) | labelled "k8s cluster"; no Proxmox host capacity until a source exists |
 | Deploys, recovered, went down | the history store (section 6) | |
 
 ## 6. History and the turn report
 
-**Store:** a new table in gamedb, `info_history`, through its own migration beside `game_events` (which stays the game's log).
-- One row per change: `at`, `id` (the place's atlas id), `rung` (realm, island, place), `from`, `to`, `kind` (health, deploy, pr_merged, alert), `cause_key`, `world`.
-- **The writer** is the game server. It folds the live frame it already builds: a health transition is a row, and so is a deploy or a merged PR from the feed it already reads. It deduplicates on (`id`, `kind`, `at`).
-- **Retention** is 30 days by default.
-- **Last seen** is per owner, kept server side (a row per user), so the phone and the desktop agree. It moves when the owner closes the report or after 60 s in strategy.
+**Health history lives in atlas.** Atlas already makes `health` events in its live frame and has Postgres with migrations it applies itself. It persists them:
+- a table `health_history` (`at`, `id` the atlas id, `from`, `to`), one row per transition, written where the frame's `health` event is made;
+- on start, atlas seeds the last state per id from the table, so a restart makes no false transitions;
+- a heartbeat row every minute, so a gap (atlas down) is known and the report says **partial** instead of guessing;
+- retention is 30 days, deleted by atlas.
 
-**The report** is in the panel, not a new screen:
-- the summary (recovered, went down, deploys, PRs merged, need you);
+Island rows are rolled up from their places at read time, so they need no rows of their own.
+
+**Deploys, merged PRs and alerts** come from the bridge's events, which atlas already replays (the feed). The report asks for events since a time. No second copy is kept.
+
+**Last seen** is the owner's last page poll before the gap. The game server already tracks it (`tw.seen`, `internal/play/town.go:290-304`). The server writes it to the game log as one event when a gap of at least the threshold ends: the log is append-only, and the runtime role may insert.
+
+**One read endpoint** in atlas, `since(t)`, returns:
+- the health transitions;
+- the bridge events;
+- the gaps.
+
+The game proxies it the way it proxies `/api/feed` (`internal/play/feed.go`).
+
+**The report** opens in the panel, not as a new screen:
+- the summary: recovered, went down, deploys, PRs merged, need you;
 - lines grouped by rung, newest first, each one selecting its place;
-- one fault is one line: until the cascade lands, grouped by `cause_key` (the alert's node or target label); after it, by `claimChain`'s leaf set;
-- **partial** when the store has a gap, such as server downtime: it says so and does not guess.
+- one fault is one line, grouped by the alert's node or target label until the cascade exists;
+- partial when a gap overlaps the time away.
 
 ## 7. Themes
 
-Five themes join `THEMES` (`theme.ts`), defined as token values in `tokens.css` only:
-- `blueprint`, the default for the information layer;
-- `ledger`;
-- `daylight`;
-- `holo`;
-- `transit`.
+Five themes join `THEMES` (`theme.ts`) and `game.Themes()` (`game/showcase.go:53`): `blueprint`, `ledger`, `daylight`, `holo`, `transit`. They are token values in `tokens.css` only.
+- **The switch is the existing control-room setting** (`themeSection`, `ui-control.ts`). Each name gets a word in `THEME_WORDS`.
+- **The default stays Arcane.** The theme is one choice for every page, the HUD and the visitor page alike, and there is no per-layer default. The owner picks Blueprint in the setting.
+- **Each theme has a light and a dark block,** as `theme.test.ts` requires and the scheme-only tokens expect:
+  - Blueprint light is white paper with blue lines;
+  - Daylight dark is a night map;
+  - Ledger, Holo and Transit get a light pair too.
+- **Fonts: the self-hosted Jost and JetBrains Mono only.** Blueprint and Holo set more text in JetBrains Mono. No new font files.
+- **The layout uses tokens only.** A theme is colours, corner radius, row height (24 to 28 px) and effects (grid, glow, scanlines). It never changes the zones or the glyphs.
 
-The layout uses tokens only. A theme is colours, fonts, corner radius, row height, and effects (grid, glow, scanlines) as tokens.
+**Checks:**
+1. The theme test runs over every name in `THEMES`.
+2. It keeps `tokens.css`'s AA text pairs (4.5:1).
+3. Each status hue carries a glyph and has 3:1 contrast with the surface.
+4. The status hues stay apart under simulated deuteranopia.
 
-**Rules:**
-1. **Every theme passes the same checks:**
-   - each status hue carries a glyph;
-   - the status hues stay apart under simulated deuteranopia;
-   - each status hue has 3:1 contrast with the surface;
-   - text keeps `tokens.css`'s AA rule (4.5:1).
+These are the rules of Tinker's `checkTheme` too. Once plan 32 extracts the library, the game's Tinker Theme reads the same tokens, so one switch changes both. Until then, nothing links them.
 
-   Reuse Tinker's `checkTheme` rules where they are the same. The theme test runs over every entry in `THEMES`.
-2. **One switch changes the UI and the game's Tinker Theme together.** The Tinker Theme's status looks read the same tokens.
-3. **A theme never changes the layout:** the same row height range (24 to 28 px), the same zones, the same glyphs.
-4. **Daylight is light only; the other four are dark only.** `prefers-color-scheme` applies only to Arcane and Cockpit.
-5. **The switch is the existing `game.SettingTheme`.**
+Budget: `dev/budgets.sh` checks only JS and wasm. Add a CSS line for `tokens.css` with the five sets in it.
 
 ## 8. What changes elsewhere
 
@@ -150,28 +166,31 @@ The layout uses tokens only. A theme is colours, fonts, corner radius, row heigh
 Strategy files are owned by the session working on plan 30 and the roster (`ui-strategy.tsx`, the inbox). Edits there wait for ukubi-game #529 to merge. New code goes in new files, with mount lines only.
 
 1. **One needs count** (S): the function, its test, and the four callers.
-2. **The tree** (M):
+2. **The tree, without ages and dots** (M):
    - a new `ui-tree.tsx` plus a pure `tree-model.ts` (order, open rule, fold "N healthy");
    - it replaces the Places section's list;
    - `worst` ranks unknown;
    - tests for the order and the open rule.
 3. **The map tint** (S): island tint by worst state; fog dashed.
 4. **Themes** (M):
-   - the five token sets;
-   - `THEMES` and `game.Themes` widened;
+   - the five token sets, light and dark;
+   - `THEMES`, `game.Themes()` and `THEME_WORDS`;
    - the theme test over all of them;
-   - the Settings switch lists them.
-5. **The history store** (M, server):
-   - the migration;
-   - the writer folding the live frame;
-   - the last-seen row;
-   - a read endpoint the realm row and the report use.
-6. **"Since you left" and the report** (M): the line, the dots, the report in the panel.
-7. **After plan 32 step 1:** the cascade in Tinker, and the report grouped by `claimChain`.
+   - the CSS budget line.
+5. **Health history in atlas** (M, mountain):
+   - the migration and the writer at the `health` event;
+   - the seed on start, the heartbeat and the retention;
+   - `since(t)` with the bridge events.
+6. **Ages, dots, "since you left" and the report** (M):
+   - the game's proxy of `since(t)`;
+   - the last-seen event;
+   - the line, the dots, the ages and the report in the panel.
+7. **Mills and forges as places**, after plan 32 steps 1 and 2.
+8. **The cascade**, after a pod-placement source exists: in Tinker, with the report grouped by `claimChain`.
 
 ## 10. Open for the owner
 
 1. Is the gap before "since you left" shows 2 h?
 2. Is the history retention 30 days?
 3. Do Arcane and Cockpit stay as themes beside the five, or go?
-4. Do visitors see the owner's theme, as today, or their own pick?
+4. Do visitors see the owner's theme, as today, or their own pick? This must be settled before step 4.
