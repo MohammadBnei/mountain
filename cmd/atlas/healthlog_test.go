@@ -17,14 +17,15 @@ func TestGaps(t *testing.T) {
 		now   time.Time
 		want  []span
 	}{
-		"none":      {nil, m(60), []span{}},
+		"none":      {nil, m(60), []span{{m(0), m(60)}}},
+		"no prior":  {[]time.Time{m(5), m(6)}, m(6), []span{{m(0), m(5)}}},
 		"steady":    {[]time.Time{m(0), m(1), m(2), m(3)}, m(3), []span{}},
 		"exactly 3": {[]time.Time{m(0), m(3)}, m(3), []span{}},
 		"hole":      {[]time.Time{m(0), m(1), m(10), m(11)}, m(11), []span{{m(1), m(10)}}},
 		"tail":      {[]time.Time{m(0), m(1)}, m(5), []span{{m(1), m(5)}}},
 		"both":      {[]time.Time{m(0), m(5)}, m(20), []span{{m(0), m(5)}, {m(5), m(20)}}},
 	} {
-		got := gaps(c.beats, c.now)
+		got := gaps(c.beats, t0, c.now)
 		if len(got) != len(c.want) {
 			t.Fatalf("%s: %v, want %v", name, got, c.want)
 		}

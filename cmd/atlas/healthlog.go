@@ -127,15 +127,22 @@ type span struct {
 }
 
 // gaps are the spans between consecutive beats (sorted) more than beatGap apart, plus [last, now] when the last
-// beat is older than beatGap. No beats: nothing is known, so no gap.
-func gaps(beats []time.Time, now time.Time) []span {
+// beat is older than beatGap. With no beat at or before t the span [t, first beat] is a gap (or [t, now] with no
+// beats at all): nothing is known about it.
+func gaps(beats []time.Time, t, now time.Time) []span {
 	out := []span{}
+	if len(beats) == 0 {
+		return append(out, span{t, now})
+	}
+	if beats[0].After(t) {
+		out = append(out, span{t, beats[0]})
+	}
 	for i := 1; i < len(beats); i++ {
 		if beats[i].Sub(beats[i-1]) > beatGap {
 			out = append(out, span{beats[i-1], beats[i]})
 		}
 	}
-	if n := len(beats); n > 0 && now.Sub(beats[n-1]) > beatGap {
+	if n := len(beats); now.Sub(beats[n-1]) > beatGap {
 		out = append(out, span{beats[n-1], now})
 	}
 	return out
@@ -191,7 +198,7 @@ func (h *healthLog) since(ctx context.Context, pool *pgxpool.Pool, t, now time.T
 		}
 		beats = append(beats, b)
 	}
-	return tr, gaps(beats, now), rows.Err()
+	return tr, gaps(beats, t, now), rows.Err()
 }
 
 // busEvent is a bridge event as the feed holds it, trimmed to what a report shows.
