@@ -72,6 +72,7 @@ type Live struct {
 	sent   string           // the last frame broadcast, without its timestamps
 	low    map[string]int64 // add-on id -> since when it is below all ready (unix ms)
 	met    *Metrics         // nil = not recorded
+	hist   *healthLog       // nil = no history (healthlog.go)
 }
 
 func newLive(rl *realms.Realms, hub *Hub, met *Metrics) *Live {
@@ -360,9 +361,17 @@ func (p *promPoll) poll(ctx context.Context, now time.Time) error {
 	p.l.mu.Lock()
 	old := p.l.st
 	p.l.mu.Unlock()
+	if old.At == 0 { // a restart: history compares each app with the last state it stored
+		for id, ap := range apps {
+			if ap.Health != "" {
+				p.l.hist.observe(id, ap.Health)
+			}
+		}
+	}
 	if old.At != 0 {
 		for _, id := range slices.Sorted(maps.Keys(apps)) {
 			if o, ok := old.Apps[id]; ok && o.Health != apps[id].Health && apps[id].Health != "" {
+				p.l.hist.observe(id, apps[id].Health)
 				p.l.event("health", id, fmt.Sprintf("%s: %s → %s", strings.TrimPrefix(id, "app:"), o.Health, apps[id].Health))
 			}
 		}

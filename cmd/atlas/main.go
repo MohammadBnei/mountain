@@ -144,6 +144,7 @@ type App struct {
 	Tracing   *telemetry.Tracing // a server span per route; nil or empty = none (plan/15 §7)
 	Telemetry *Telemetry         // atlas.telemetry.v1 (telemetry.go)
 	Feed      *feed.Feed         // the owner's feed (feed.go); nil = off: its routes answer 404
+	Hist      *healthLog         // health history (healthlog.go); its route answers 503 without a database
 
 	gate      *gate
 	unread    map[string]string // each source's last read failure (the projector goroutine's, project.go)
@@ -160,6 +161,8 @@ func newApp(o Opts, rl *realms.Realms, www fs.FS, g *gate, gr *Graphs, met *Metr
 	a.Hub = NewHub(o.Dev, a.hello, met)
 	a.Live = newLive(rl, a.Hub, met)
 	a.Live.idx = func() *GraphIndex { return a.Graph.index() }
+	a.Hist = newHealthLog(a.Graph.db)
+	a.Live.hist = a.Hist
 	a.Telemetry = newTelemetry(a.Live.idx, met)
 	return a
 }
@@ -227,6 +230,7 @@ func run(ctx context.Context, c Config) error {
 		prom := promHTTP{base: strings.TrimRight(o.PromURL, "/"), hc: hc}
 		alerts := amHTTP{base: strings.TrimRight(o.AMURL, "/"), hc: hc}
 		a.Live.start(ctx, prom, alerts, func() *GraphIndex { return a.Graph.index() })
+		go guarded("history", func() { a.Hist.run(ctx) })
 	}
 
 	startTags(ctx, c.Tags, rl, a.Met)
@@ -309,6 +313,7 @@ func routeTable(a *App, www fs.FS) []route {
 		{"POST " + telemetryv1connect.TelemetryServiceWatchProcedure, false, false, tel},
 		{"GET /api/feed", false, false, http.HandlerFunc(a.serveFeed)},
 		{"GET /api/feed/{id}", false, false, http.HandlerFunc(a.serveFeedThread)},
+		{"GET /api/history/since", false, false, http.HandlerFunc(a.serveHistorySince)},
 		{"GET /", false, false, static(www, a.Opts.Dev, a.Feed != nil)},
 	}
 	if a.Feed != nil {
