@@ -47,6 +47,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `30-strategy-command-layer.md` | The strategy view as a command layer: islands, stacks, inbox, ask bar, PR links | draft 2026-12-03; build map and PR sequence |
 | `31-radial-system.md` | The radial system: honeycomb, one state machine, one item API, strategy without sidebars | approved 2026-12-05; PR sequence R1-R10 |
 | `32-machines-as-things.md` | Machines as things: Proxmox host = mill, Talos node = forge, guests as links on select | decided 2026-12-12, not built |
+| `33-information-view.md` | The information view: one tree (worst first), details on click, a history store, five themes on the switch | draft 2026-12-12 |
 | `adr-0056-amendment.md` | The R7 draft for infra-bootstrap, landed as ib:ADR-0064 | history |
 
 ## plan/25-foundation
