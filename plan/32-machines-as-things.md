@@ -49,7 +49,8 @@ included. Terrain is the stage (the authored land, lore and villages) and carrie
 
 ## Shared grammar (synced with the visual-language session, 2026-12-12)
 
-Plan 32 is a **skin layer over the visual-language grammar**, not a second language. That grammar is ukubi-docs
+The visual language and its engine are named **Tinker** (owner ruling, 2026-12-12); the future shared package
+carries that name. Plan 32 is a **skin layer over Tinker**, not a second language. That grammar is ukubi-docs
 `design/2026-12-11-visual-language-v0.md`, amended by `design/2026-12-12-visual-language-items-first.md`, with the
 sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
 
@@ -91,8 +92,23 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
     the game's projector.
   - Every theme keeps the rule: hue shows status only, always with a glyph, and the theme passes a deuteranopia
     check. For the Ukubi theme, #ec8a72 (danger) against #e3bb7c (warning) is the pair to test.
+- **The host interface (owner ruling, 2026-12-12).** Tinker owns the logic. A host such as the game plugs into it
+  and never changes the logic. It does so through:
+  - **ports** declared on nodes:
+    - **in-ports (bindings):** real events drive a state or a source;
+    - **out-ports (effects):** a node asks for something outside;
+  - the host chooses which ports it plugs in, and whether each one is sim or real. An unplugged out-port is
+    simulated by the model;
+  - its **theme** (above);
+  - **components:** a circuit defined once with parameters (for example a "k8s node"), placed N times, drawn
+    collapsed and opened on select. This is the game's drill-down: a forge is a placed "k8s node" component, and
+    a mill is a placed "Proxmox host" component.
+
+  Order on Tinker's side: engine v5 first, then the sandbox's cut-over, then this interface design (ports,
+  bindings, effects, components, theme), then the package extraction. The game is the first real host, so the
+  interface design comes to the game for review before it is extracted.
 - **Not settled here:**
-  - the shared contract: the sandbox's engine v5 is being specified (world state versus item state, six node
+  - the shared contract: Tinker's engine v5 is being specified (world state versus item state, six node
     display states). **Code nothing against today's `WorldShape` (v4).** The contract will be the v5 world shape
     plus its event list.
 
