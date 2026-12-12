@@ -22,6 +22,7 @@ const (
 	beatGap    = 3 * time.Minute // two beats further apart than this are a gap
 	histKeep   = 30 * 24 * time.Hour
 	histBuffer = 4096
+	histLimit  = 5000 // rows of health transitions one read returns; hitting it makes the answer partial and truncated
 	histWrite  = 5 * time.Second
 )
 
@@ -174,7 +175,7 @@ type transition struct {
 // spans t shows).
 func (h *healthLog) since(ctx context.Context, pool *pgxpool.Pool, t, now time.Time) ([]transition, []span, error) {
 	tr := []transition{}
-	rows, err := pool.Query(ctx, "SELECT at, id, \"from\", \"to\" FROM health_history WHERE kind = 'health' AND at >= $1 ORDER BY at", t)
+	rows, err := pool.Query(ctx, "SELECT at, id, \"from\", \"to\" FROM health_history WHERE kind = 'health' AND at >= $1 ORDER BY at LIMIT $2", t, histLimit)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -226,9 +227,15 @@ type busEvent struct {
 	Merged    bool      `json:"merged,omitempty"`
 }
 
-// GET /api/history/since?t=<RFC3339>: {health, events, gaps, partial}. Owner, or the machine principal (the game's forward). health: the transitions since t ({at, id, from, to}); events: the feed's alert.*,
+// historyBody is the answer: partial also when the health rows hit histLimit, then "truncated": true.
+func historyBody(tr []transition, evs []busEvent, gs []span, t, now time.Time, feedLost bool) map[string]any {
+	cut := len(tr) >= histLimit
+	return map[string]any{"health": tr, "events": evs, "gaps": gs, "partial": partial(gs, t, now, feedLost || cut), "truncated": cut}
+}
+
+// GET /api/history/since?t=<RFC3339>: {health, events, gaps, partial, truncated}. Owner, or the machine principal (the game's forward). health: the transitions since t ({at, id, from, to}); events: the feed's alert.*,
 // deploy.* and forge.* events since t; gaps: {from, to} spans the beats do not cover; partial: a gap overlaps
-// [t, now] or the feed has evicted events since t. t reaches back 30 days at most. 503 unless the writer runs (it has a database).
+// [t, now] or the feed has evicted events since t or health hit histLimit rows (then truncated is true too). t reaches back 30 days at most. 503 unless the writer runs (it has a database).
 func (a *App) serveHistorySince(w http.ResponseWriter, r *http.Request) {
 	var pool *pgxpool.Pool
 	if a.Hist != nil && a.Hist.running.Load() {
@@ -264,5 +271,5 @@ func (a *App) serveHistorySince(w http.ResponseWriter, r *http.Request) {
 			evs = append(evs, busEvent{e.Type, e.Time, e.Source, e.ID, e.Key, e.Name, e.Summary, e.URL, e.Status, e.Previous, e.Revisions, e.Repo, e.Num, e.Title, e.Login, e.Merged})
 		}
 	}
-	feedJSON(w, map[string]any{"health": tr, "events": evs, "gaps": gs, "partial": partial(gs, t, now, lost)})
+	feedJSON(w, historyBody(tr, evs, gs, t, now, lost))
 }

@@ -188,7 +188,7 @@ func TestMachineVerify(t *testing.T) {
 }
 
 // TestMachineRoutes: a request with Authorization is judged by it alone. The machine principal reads the town's, the
-// telemetry and the feed's routes and is refused on every other gated route; a bad token is a 401 everywhere, an admin's cookie beside it
+// telemetry, the feed's and the history's routes and is refused on every other gated route; a bad token is a 401 everywhere, an admin's cookie beside it
 // changes nothing; with the machine path off, a bearer is refused.
 func TestMachineRoutes(t *testing.T) {
 	a, p := withAuth(t)
