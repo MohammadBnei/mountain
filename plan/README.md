@@ -31,7 +31,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `14-console.md` | Control of the cluster from the game: providers, bounded writes, audit (R13) | history: aim stands; write path superseded |
 | `15-architecture.md` | The ukubi code standard: seams, errors, config, front end, Bun (R13) | superseded (owner-only plan) |
 | `16-dev-rules.md` | How a change is made: the loop, checks, merge | current, 2026-11-23 |
-| `17-world-disc.md` | The world as a disc, from orbit to a building's rooms (R16) | draft 2026-10-29; layout superseded in part by 18 |
+| `17-world-disc.md` | The world as a disc, from orbit to a building's rooms (R16) | draft 2026-10-29; layout superseded in part by 18, underside by 32 |
 | `18-villages.md` | Villages by civ round a capital: one world for owner, friends, engineers (R16) | draft 3, 2026-10-31; superseded in part by `25-foundation/00-brief.md` |
 | `19-storyboard.md` | The world's story and its one core quest: "work can be played" (R16) | draft 2, 2026-11-01 |
 | `20-deep-disc.md` | Stub: the deep disc plan lives on branch `origin/plan/20-deep-disc` | stub |
@@ -46,6 +46,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `29-strategy-pass.md` | A hands-on walk of the strategy view: fixes, upgrades, personas (R21) | draft 2026-11-23; open questions for the owner |
 | `30-strategy-command-layer.md` | The strategy view as a command layer: islands, stacks, inbox, ask bar, PR links | draft 2026-12-03; build map and PR sequence |
 | `31-radial-system.md` | The radial system: honeycomb, one state machine, one item API, strategy without sidebars | approved 2026-12-05; PR sequence R1-R10 |
+| `32-machines-as-things.md` | Machines as things: Proxmox host = mill, Talos node = forge, guests as links on select | decided 2026-12-12, not built |
 | `adr-0056-amendment.md` | The R7 draft for infra-bootstrap, landed as ib:ADR-0064 | history |
 
 ## plan/25-foundation
