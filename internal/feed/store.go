@@ -36,6 +36,7 @@ type Feed struct {
 	seen     map[[2]string]bool
 	bytes    int
 	dropped  uint64
+	lostAt   time.Time // the latest occurred time among evicted events (not posts): a read since a time at or before it is missing some
 	bad      uint64
 	refused  uint64
 	badSeen  map[[2]string]bool // bad events already counted (bounded: past maxBadSeen a replay counts them again)
@@ -186,6 +187,9 @@ func (f *Feed) Ingest(r Raw) (stored bool) {
 		f.kbytes[big] -= old.size()
 		delete(f.seen, [2]string{old.Source, old.ID})
 		f.floor[big] = max(f.floor[big], old.Seq)
+		if old.Time.After(f.lostAt) {
+			f.lostAt = old.Time
+		}
 		f.dropped++
 	}
 	return true
