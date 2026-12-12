@@ -32,7 +32,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `15-architecture.md` | The ukubi code standard: seams, errors, config, front end, Bun (R13) | superseded (owner-only plan) |
 | `16-dev-rules.md` | How a change is made: the loop, checks, merge | current, 2026-11-23 |
 | `17-world-disc.md` | The world as a disc, from orbit to a building's rooms (R16) | draft 2026-10-29; layout superseded in part by 18, underside by 32 |
-| `18-villages.md` | Villages by civ round a capital: one world for owner, friends, engineers (R16) | draft 3, 2026-10-31; superseded in part by `25-foundation/00-brief.md` |
+| `18-villages.md` | Villages by civ round a capital: one world for owner, friends, engineers (R16) | draft 3, 2026-10-31; superseded in part by `25-foundation/00-brief.md` and 32 |
 | `19-storyboard.md` | The world's story and its one core quest: "work can be played" (R16) | draft 2, 2026-11-01 |
 | `20-deep-disc.md` | Stub: the deep disc plan lives on branch `origin/plan/20-deep-disc` | stub |
 | `21-the-shared-world.md` | Go physics core, realm service, MMO-lite world (R17) | approved 2026-11-02 |
