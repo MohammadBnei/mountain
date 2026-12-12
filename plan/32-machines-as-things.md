@@ -73,10 +73,17 @@ sandbox's channel table in ukubi-game `dev/spikes/projection-vocab/channels.ts`.
   so it is a plain relation line that lights on select.
 - **Ids.** Both the game and the sandbox's `cluster` and services examples use atlas ids (`host:bnei`, the k8s
   node names). A mill, forge or building opens into its circuit in the sandbox (drill-down).
+- **Themes (owner ruling, 2026-12-12):** "The one applying the projection chooses its color, but we should export
+  variables for our states for the projector to connect to its own color. Same for behavior and anything we
+  export, so we can have a clean interface!"
+  - The language exports semantic names only: node states, statuses, unknown and stale, behaviours, link kinds,
+    event kinds and item key slots. No colour lives in the engine or the presenter.
+  - Each projector supplies a Theme that maps every name to its colour, glyph or shape. The sandbox ships an
+    Okabe-Ito theme; the game ships a Ukubi-token theme, and plan 32's skins (mill, forge, building) are part of
+    the game's projector.
+  - Every theme keeps the rule: hue shows status only, always with a glyph, and the theme passes a deuteranopia
+    check. For the Ukubi theme, #ec8a72 (danger) against #e3bb7c (warning) is the pair to test.
 - **Not settled here:**
-  - the palette: the Ukubi tokens or Okabe-Ito. It is the owner's call. The rule (status-only hue, always with a
-    glyph) wins either way. The Ukubi tokens must pass a deuteranopia check, and #ec8a72 against #e3bb7c is the
-    pair to test;
   - the shared contract: the sandbox's engine v5 is being specified (world state versus item state, six node
     display states). **Code nothing against today's `WorldShape` (v4).** The contract will be the v5 world shape
     plus its event list.
