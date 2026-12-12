@@ -21,7 +21,7 @@ const (
 	beatEvery  = time.Minute
 	beatGap    = 3 * time.Minute // two beats further apart than this are a gap
 	histKeep   = 30 * 24 * time.Hour
-	histBuffer = 256
+	histBuffer = 4096
 	histWrite  = 5 * time.Second
 )
 
@@ -36,6 +36,8 @@ type healthLog struct {
 	dropped atomic.Uint64
 }
 
+// newHealthLog: the buffer is far above the app count, so a drop means the writer is stuck. A drop can leave the
+// writer's last state stale, so the next row's from may name a state that was not the one just before it.
 func newHealthLog(db func() *pgxpool.Pool) *healthLog {
 	return &healthLog{db: db, ch: make(chan histItem, histBuffer)}
 }
