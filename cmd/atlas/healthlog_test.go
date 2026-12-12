@@ -94,6 +94,15 @@ func TestHistoryOff(t *testing.T) {
 	}
 }
 
+func TestHistoryWriterNotRunning(t *testing.T) {
+	a, p := withAuth(t)
+	admin := adminCookie(t, a, p)
+	a.Hist = newHealthLog(func() *pgxpool.Pool { return &pgxpool.Pool{} }) // a database, but run has not started
+	if r := a.serveReq("GET", "/api/history/since?t=2026-12-01T00:00:00Z", []*http.Cookie{admin}); r.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("writer not running: %d, want 503", r.StatusCode)
+	}
+}
+
 // TestDBHistory: the writer seeds from the table, writes a transition and a beat, and the endpoint reads them back.
 func TestDBHistory(t *testing.T) {
 	pool := atlasPool(t)

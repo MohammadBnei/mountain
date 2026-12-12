@@ -34,6 +34,7 @@ type healthLog struct {
 	db      func() *pgxpool.Pool // nil result: no database (yet)
 	ch      chan histItem
 	dropped atomic.Uint64
+	running atomic.Bool // run has its pool and is draining ch: without it nothing is written, so the endpoint answers 503
 }
 
 // newHealthLog: the buffer is far above the app count, so a drop means the writer is stuck. A drop can leave the
@@ -75,6 +76,8 @@ func (h *healthLog) run(ctx context.Context) {
 		case <-time.After(5 * time.Second):
 		}
 	}
+	h.running.Store(true)
+	defer h.running.Store(false)
 	last := map[string]string{}
 	if err := seed(ctx, pool, last); err != nil {
 		slog.Warn(fmt.Sprintf("history: seed: %v", err))
@@ -90,7 +93,7 @@ func (h *healthLog) run(ctx context.Context) {
 	defer beat.Stop()
 	defer keep.Stop()
 	exec("INSERT INTO health_history (at, kind) VALUES ($1, 'beat')", time.Now()) // the app's clock, as the health rows' at
-	exec("DELETE FROM health_history WHERE at < now() - interval '30 days'") // histKeep
+	exec("DELETE FROM health_history WHERE at < now() - interval '30 days'")      // histKeep
 	for {
 		select {
 		case <-ctx.Done():
@@ -226,10 +229,10 @@ type busEvent struct {
 // GET /api/history/since?t=<RFC3339>: {health, events, gaps, partial}. Owner only (a closed route; the machine
 // principal does not read it). health: the transitions since t ({at, id, from, to}); events: the feed's alert.*,
 // deploy.* and forge.* events since t; gaps: {from, to} spans the beats do not cover; partial: a gap overlaps
-// [t, now] or the feed has evicted events since t. t reaches back 30 days at most. 503 without a database.
+// [t, now] or the feed has evicted events since t. t reaches back 30 days at most. 503 unless the writer runs (it has a database).
 func (a *App) serveHistorySince(w http.ResponseWriter, r *http.Request) {
 	var pool *pgxpool.Pool
-	if a.Hist != nil {
+	if a.Hist != nil && a.Hist.running.Load() {
 		pool = a.Hist.db()
 	}
 	if pool == nil {
