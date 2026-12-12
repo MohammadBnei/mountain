@@ -29,7 +29,7 @@ Facts this plan rests on, all checked on origin/main on 2026-12-12:
 - **`worst` ranks only down and degraded** (`ui-strategy-feed.ts:157`), so an island where everything is unknown looks calm.
 - **A theme system exists.**
   - `THEMES = ['arcane', 'cockpit']` (`theme.ts`), keyed by `<html data-theme>` in `cmd/game/web/tokens.css`, each light and dark by `prefers-color-scheme`.
-  - It is the owner's pick for every page and every visitor (`game.SettingTheme`, `game/showcase.go:47-56`; `town/public.go:81`), set in the control room (`themeSection`, `ui-control.ts:413-440`, labels in `THEME_WORDS`).
+  - Today it is the owner's pick for every page and every visitor (section 7 makes it each reader's pick) (`game.SettingTheme`, `game/showcase.go:47-56`; `town/public.go:81`), set in the control room (`themeSection`, `ui-control.ts:413-440`, labels in `THEME_WORDS`).
   - `theme.test.ts` requires a light and a dark block for every theme. The wires and the Guard's stone follow the OS scheme only (`tokens.css:5`).
   - The CSP has `default-src 'self'` (`internal/gate/gate.go:247`), so fonts are self-hosted: Jost and JetBrains Mono (`cmd/game/web/fonts/`).
   - `tokens.css` is the only stylesheet with colour literals (`colours.test.ts`).
@@ -80,7 +80,7 @@ There is no top bar. The realm row at the head of the tree holds what a top bar 
 
 **Rows, top to bottom:**
 1. **Realm row:** `✓ 48 · ! 3 · ✕ 1 · ◌ 24` and `◆ 3 need you`. Clicking it opens the k8s cluster stores (CPU, memory, PV disk: used over capacity) in the panel.
-2. **"Since you left" line:** `14 h away · 1 down, 2 recovered, 9 deploys`. Clicking it opens the turn report (section 6) in the panel. It shows only after a gap (see the open questions).
+2. **"Since you left" line:** `14 h away · 1 down, 2 recovered, 9 deploys`. Clicking it opens the turn report (section 6) in the panel. It shows only after a gap (2 h, section 6).
 3. **Islands (districts):** glyph of the worst state, name, then "not ok / total", or the total when all are ok.
 4. **Places (buildings; mills and forges once plan 32 steps 1 and 2 land):** glyph, name, a short reason when not ok (`5xx 38% · siege`, `forge · NotReady`), the age of the state, and a dot when it changed since you left. The age and the dot need the history (section 6), so the first tree ships without them. A healthy island's places fold into one "N healthy" row.
 
@@ -107,7 +107,7 @@ There is no top bar. The realm row at the head of the tree holds what a top bar 
 
 ## 6. History and the turn report
 
-**The gap** before "since you left" shows is 2 h by default (open question 1).
+**The gap** before "since you left" shows is 2 h (section 2, item 9).
 
 **Health history lives in atlas.** Atlas already makes `health` events in its live frame and has Postgres with migrations it applies itself. It persists them:
 - a table `health_history` (`at`, `kind`, `id`, `from`, `to`): `kind` is `health` (a transition, written where the frame's `health` event is made) or `beat` (a heartbeat, with no id, from or to);
