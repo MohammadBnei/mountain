@@ -219,8 +219,8 @@ func TestMachineRoutes(t *testing.T) {
 			if r.StatusCode == http.StatusUnauthorized || r.StatusCode == http.StatusForbidden {
 				t.Errorf("machine %s: %d", rt.pattern, r.StatusCode)
 			}
-		case "GET /api/feed", "GET /api/feed/{id}":
-			seen++ // past the gate: the feed answers (404 here, where it is off)
+		case "GET /api/feed", "GET /api/feed/{id}", "GET /api/history/since":
+			seen++ // past the gate: the feed answers (404 here, where it is off), the history too (503 without a database)
 			if r.StatusCode == http.StatusUnauthorized || r.StatusCode == http.StatusForbidden || r.StatusCode == http.StatusFound {
 				t.Errorf("machine %s: %d", rt.pattern, r.StatusCode)
 			}
@@ -258,8 +258,8 @@ func TestMachineRoutes(t *testing.T) {
 			t.Errorf("machine %s %s: %d, want 401", m[0], m[1], r.StatusCode)
 		}
 	}
-	if seen != len(machineRoutes) || len(machineRoutes) != 6 {
-		t.Errorf("the machine's routes changed: %d of %d seen, want 6 (a new machine route is a new reach for the game's token: add it here on purpose)", seen, len(machineRoutes))
+	if seen != len(machineRoutes) || len(machineRoutes) != 7 {
+		t.Errorf("the machine's routes changed: %d of %d seen, want 7 (a new machine route is a new reach for the game's token: add it here on purpose)", seen, len(machineRoutes))
 	}
 	if r := a.serveReq("GET", "/api/graph?access_token="+strings.TrimPrefix(tok, "Bearer "), nil); r.StatusCode != http.StatusForbidden {
 		t.Errorf("a token in the query: %d, want the cookie path's 403", r.StatusCode)

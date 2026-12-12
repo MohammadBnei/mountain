@@ -45,11 +45,11 @@ type Machine struct {
 	issuer, aud, sub string
 }
 
-// machineRoutes are the routes the machine principal may read: the town's, the telemetry faces, and the feed's reads
-// (the game's owner page shows the feed through its own owner-only forward).
+// machineRoutes are the routes the machine principal may read: the town's, the telemetry faces, the feed's reads
+// (the game's owner page shows the feed through its own owner-only forward) and the history's (same forward).
 var machineRoutes = []string{"GET /api/graph", "GET /ws",
 	"GET " + telemetryv1connect.TelemetryServiceReadProcedure, "POST " + telemetryv1connect.TelemetryServiceWatchProcedure,
-	"GET /api/feed", "GET /api/feed/{id}"}
+	"GET /api/feed", "GET /api/feed/{id}", "GET /api/history/since"}
 
 // machineFrom is the machine principal from its configuration (config.go): all four set, or none (nil, nil).
 func machineFrom(e machineEnv) (*Machine, error) {

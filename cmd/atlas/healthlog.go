@@ -226,8 +226,7 @@ type busEvent struct {
 	Merged    bool      `json:"merged,omitempty"`
 }
 
-// GET /api/history/since?t=<RFC3339>: {health, events, gaps, partial}. Owner only (a closed route; the machine
-// principal does not read it). health: the transitions since t ({at, id, from, to}); events: the feed's alert.*,
+// GET /api/history/since?t=<RFC3339>: {health, events, gaps, partial}. Owner, or the machine principal (the game's forward). health: the transitions since t ({at, id, from, to}); events: the feed's alert.*,
 // deploy.* and forge.* events since t; gaps: {from, to} spans the beats do not cover; partial: a gap overlaps
 // [t, now] or the feed has evicted events since t. t reaches back 30 days at most. 503 unless the writer runs (it has a database).
 func (a *App) serveHistorySince(w http.ResponseWriter, r *http.Request) {
