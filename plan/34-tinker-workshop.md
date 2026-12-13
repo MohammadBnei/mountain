@@ -83,6 +83,15 @@ A (the tinker repo):
    slice 5. `describe.ts` has no runtime caller and retires in slice 4, unported.
 4. TinyGo wasm in the sandbox pages under its budget; the TypeScript logic and the old engine deleted; the allow hook;
    the static demo on wasm.
+   Shipped as tinker v0.4.0 (2026-12-13), with the owner's picks: the page runs on the wasm (a gzip budget of 200,000
+   bytes, CI rebuilds the committed wasm and fails on any difference); `model.ts` is folded into `render.ts`;
+   `cards.ts` and `cardsDom.ts` stay, and on desktop the why lines hang in a card titled by what it explains, clear
+   of the panels and of its anchor (the phone keeps its bottom sheet); A5's hook is `Allow(Wish)`, run first for
+   each wish in `Step`; edits get no hook, and a freeze is the host's rule, with no engine code. After the goldens were
+   deleted, the story files carry their own events, why lines, a few pinned view fields and a few final marking
+   fields. The tinker repo turned private on Forgejo with a public GitHub mirror of main and tags (owner, to close a
+   fork-PR path to the root build runner), so A7's credentials are now needed. tinker.bnei.dev moves to gitops in
+   infra-bootstrap, following pi-lab.
 
 B (ukubi-game), after slice 4, and after open questions 2 and 4 to 8:
 5. Module fetch through `GOPRIVATE` (A7). The game server runs the world on the Go core; MCP for agents; player and
