@@ -76,7 +76,11 @@ A (the tinker repo):
    (A2).
 2. The tick Schema, `Step` and its marking, the edit API, `ExportV5`, the presets as JSON, the conformance harness
    (A4).
-3. present (the view model, why) and the corpus layer in Go, through the harness.
+3. present (the view model, why) and the corpus layer in Go, through the harness. Shipped as tinker v0.3.0 (owner
+   picks, 2026-12-13): the harness keeps one hash of the view per tick, not full goldens; the theme rules (coverage,
+   status always with a glyph, trust never a hue) have their Go owner in `tick/present/theme`, the colour math stays
+   TypeScript; Flags are three badge names a host hands in when it draws, and where they are stored is decided in
+   slice 5. `describe.ts` has no runtime caller and retires in slice 4, unported.
 4. TinyGo wasm in the sandbox pages under its budget; the TypeScript logic and the old engine deleted; the allow hook;
    the static demo on wasm.
 
