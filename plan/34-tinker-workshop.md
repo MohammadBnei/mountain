@@ -18,11 +18,11 @@ it why.
 |---|---|---|
 | 1 | Third person, the game's follow camera. No first person (still off the menu, 2026-11-06). | Owner. |
 | 2 | Miniature scale: the rider is toy-sized among the diagram's props; props stand house-sized. | Owner. |
-| 3 | The game hosts the Tinker world. The walk lives in ukubi-game, on the game's own physics (`internal/physics`), input (`world-input.ts`: steer, E) and phone tap rules. Nothing is copied into Tinker; nothing private is published. tinker.bnei.dev gets no walk. | Owner rule: reuse game physics and logic. Tinker is a library; the game is one of its projectors. |
+| 3 | The game hosts its own implementation of Tinker, never Tinker's logic, the same way vos does. Tinker (the public tinker repo) owns the logic: the tick engine, the why-chains, the view state (`ButtonView`, node and item states). The game imports it and owns only its side: the projector (props, hall, cards), the host flows (who a player is, sign-in, the relay), and the walk on the game's own physics (`internal/physics`), input (`world-input.ts`: steer, E) and phone tap rules. No game code goes into Tinker. tinker.bnei.dev gets no walk. | Owner: "Game hosts its implementation of tinker, not the underlying logic (like vos)"; and: reuse the game physics and logic. |
 | 4 | It is a building interior: a workshop in town; its door leads into a hall that holds the diagram. Reuses doors, interiors and their colliders. | Owner. |
 | 5 | A live world: the same world Tinker's server and its MCP agents act on. An agent builds; the rider walks and presses. | Owner. |
 | 6 | One live world for the whole game; every workshop door leads to it. | Owner. Matches `server.ts` (one world). |
-| 7 | Engine: Tinker's tick engine is ported to Go, on the TinyGo-wasm pipeline the game physics already uses (native in the game server, wasm in the browser). The port is not a gate: slice 1 runs on Tinker's Bun `server.ts` as an in-cluster service reachable only through the game server. The game swaps to the Go engine once it replays every recorded story in Tinker's `scenarios/` the same way. | Owner asked for a portable Rust engine; on push-back (a third language and a wasm bridge in the Go game server, versus the Go/TinyGo pipeline already proven by the physics) the owner chose Go, walk not gated. |
+| 7 | Engine: Tinker's tick engine is ported to Go, in the tinker repo (a Go module the game imports, as it imports any library), on the TinyGo-wasm pipeline the game physics already uses (native in the game server, wasm in the browser). The port is not a gate: slice 1 runs on Tinker's Bun `server.ts` as an in-cluster service reachable only through the game server. The game swaps to the Go engine once it replays every recorded story in Tinker's `scenarios/` the same way. | Owner asked for a portable Rust engine; on push-back (a third language and a wasm bridge in the Go game server, versus the Go/TinyGo pipeline already proven by the physics) the owner chose Go, walk not gated. |
 | 8 | Auth stays host-side: the game server signs players in and relays `/ws` and `/mcp`; Tinker stays auth-free. | Library rule (no host flows in Tinker). |
 | 9 | Verbs: walk; press a button (E on desktop, tap on the phone) sends its wish; ask why (E hold, or a hold on the phone) on any prop, item or token. No in-world building. | Owner. `ButtonView` (`present.ts`: wish, armed, turn, why) already carries what a plate needs. |
 | 10 | Looks: game-native props. Each form maps to a game prop; the Kenney kits already in `ukubi-kit/kits/` may be used freely. Tinker's theme rules still bind: status owns hue and always comes with a glyph. | Owner. |
@@ -39,7 +39,7 @@ it why.
 3. **A disarmed button.** How the plate shows it, and how its `why` reads.
 4. **Grid growth.** How the hall grows when agents add nodes, and what happens to a prop a walker stands next to.
 5. **The phone.** Tap on a plate presses; how a hold maps to why, given the phone's tap-only rules.
-6. **The Go port.** Its home (the tinker repo, as a Go module next to the TypeScript), its scope (`world.ts` only, or
+6. **The Go port.** Its home is the tinker repo (decision 7). Open: its scope (`world.ts` only, or
    `present.ts`'s why-chains too), and when the TypeScript engine retires.
 7. **The vos link.** The follow-a-link camera (vos plan 2026-12-13, decision 8): whether the workshop gets it too.
 
