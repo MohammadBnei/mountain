@@ -48,8 +48,12 @@ the library (the tinker repo); B, the game's hall (ukubi-game).
    card to card, card to screen edge); what the hologram is. The game's only hologram today is the placeholder box
    shown while models load (`world-holo.ts:1-10`). Ideation with mockups, shared with vos.
 2. **The prop map.** Which game prop stands for each form and state, and from which kit.
-3. **The tick Schema's first cut (A3).** The node and edge kinds the tick needs, stated as data. Also open: whether
-   Tinker's CI matrix builds TinyGo.
+3. **The tick Schema's first cut (A3).** Settled 2026-12-13 (owner): one node kind per behaviour (thing, source,
+   state, queue, button, any, all, clock, count, wait) and the edge kinds flow, cause and wish, so link domains are
+   schema data. The bet holds for kinds and domains only: 15 v5 rules (attr types and ranges, attrs that name nodes,
+   rules across edges, scope) stay Go code in `tick.Check`, the owner's pick. Declaration order, which v5's results
+   depend on, is an `ord` attr. Tinker CI builds TinyGo from slice 2 as a build check that reports the size (about
+   218 KB at v0.2.0); slice 4 sets the budget. Slice 2 shipped as tinker v0.2.0.
 4. **Freeze.** What a freeze stops (the clock, writes, or both) and how players see it.
 5. **Budgets.** The wasm byte budget (A1); the world stream (today's server sends the whole world every tick to every
    client, `server.ts:132,144-147`: the game needs deltas); a prop budget; a card cap per device
