@@ -46,7 +46,7 @@ The master plan that orders this work is owner-only and is not in this repo. How
 | `29-strategy-pass.md` | A hands-on walk of the strategy view: fixes, upgrades, personas (R21) | draft 2026-11-23; open questions for the owner |
 | `30-strategy-command-layer.md` | The strategy view as a command layer: islands, stacks, inbox, ask bar, PR links | draft 2026-12-03; build map and PR sequence |
 | `31-radial-system.md` | The radial system: honeycomb, one state machine, one item API, strategy without sidebars | approved 2026-12-05; PR sequence R1-R10 |
-| `32-machines-as-things.md` | Machines as things: Proxmox host = mill, Talos node = forge, guests as links on select | decided 2026-12-12, not built |
+| `32-machines-as-things.md` | Machines as things: Proxmox host = mill, Talos node = forge, guests as links on select | decided 2026-12-12, not built; Tinker's order superseded by plan/34 |
 | `33-information-view.md` | The information view: one tree (worst first), details on click, history in atlas, themes from ukubi-ui (each reader picks), Tailwind for new components | draft 2026-12-12 |
 | `34-tinker-workshop.md` | The Tinker Go core (Graph + Schema, tick as one interpretation, Go wasm) and the tinker hall: one live Tinker world walked in third person at miniature scale in the game | agreed 2026-12-13, not scheduled |
 | `adr-0056-amendment.md` | The R7 draft for infra-bootstrap, landed as ib:ADR-0064 | history |

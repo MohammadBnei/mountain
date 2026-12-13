@@ -3,6 +3,11 @@
 Status: decided 2026-12-12 (owner), after two fresh reviews (round 1: 5 blockers, 7 fixes, 4 nits; round 2: 4 fixes, 3 nits; all folded in) and a sync with the visual-language session (the 3D projection sandbox), whose answers are §Shared grammar. Not
 built. The build gets its own plan and doubt cycle when it starts.
 
+> **Superseded in part by plan/34 (2026-12-13).** Its "Order on Tinker's side" is replaced by plan/34 A2: v5 lands as
+> Tinker's Go core, and the Bun server and its MCP tools retire instead of moving to v5. Its "WorldShape (v4)" is
+> stale (`world.ts` is already `v: 5`), and the `projection-vocab` paths are gone from ukubi-game main (Tinker lives in
+> its own repo).
+
 Design page (owner-only claude.ai canvas, "Ukubi infra things: kit candidates"):
 https://claude.ai/artifact/VgC3yzjFiH2pTR4gkXbF3B. It shows both kits in five states and the link scenes.
 
