@@ -71,7 +71,7 @@ A (the tinker repo):
    keys, canonical JSON. Acceptance: a toy, non-lexical schema covering a junction, a symmetric kind, an acyclic kind,
    MaxIn and a duplicate edge, green in Tinker CI. This is what vos waits for (ukubi-docs #56). The file-fate table
    (A2).
-2. The tick interpretation and its marking, the edit API, `ExportV5`, the presets as JSON, the conformance harness
+2. The tick Schema, `Step` and its marking, the edit API, `ExportV5`, the presets as JSON, the conformance harness
    (A4).
 3. present (the view model, why) and the corpus layer in Go, through the harness.
 4. TinyGo wasm in the sandbox pages under its budget; the TypeScript logic and the old engine deleted; the allow hook;
