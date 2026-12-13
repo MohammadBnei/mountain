@@ -24,7 +24,7 @@ the library (the tinker repo); B, the game's hall (ukubi-game).
 | A4 | Conformance: the Go core exports its state as canonical v5 JSON (`ExportV5(graph, marking)`, sorted keys). Each recorded story in `scenarios/` runs on both engines, and at every tick that export, the events and the view model are compared. The presets, today TypeScript builders (`worlds.ts:16-58`), first become JSON both engines read. The goldens are recorded from TypeScript, run twice, committed, and deleted once the TypeScript logic is gone (plan/16 forbids standing world snapshots). | Doubt cycles: today's stories compare text only (`present.ts:850-903`, `scenarios.test.ts`), and once A3 reshapes the core, only a shared export can be compared. |
 | A5 | Tinker stays auth-free. It offers a host hook, an allow check per action, that runs before the engine's own checks. Wish links still hold; the OWNER-only switch rule (`world.ts:490-506`) gives way to B6's actor nodes: everyone switches, only the owner freezes. | Library rule: who an actor is and who may act are host concerns. |
 | A6 | vos and the game share the core, never host code. vos's lexical Schema lives in wordsvc (`internal/wordsvc/lexical`), with its own kinds (sense-of, antonym, derives (etymology folded in, with an optional order), hypernym, meronym, related, neighbour, hit; inverse pairs are one directed kind; neighbour edges carry no trust (declared on the kind); junction node kinds: sense, root, step, query), wordsvc dedupes edges before `graph.New`, and its golden test lives in voconsteroid. The game's live world uses the tick Schema and `Step`. Cards: `cardsDom.ts` stays Tinker's own projector for its pages; a host builds its own cards on the same pattern and imports no TypeScript from Tinker. | vos plan (ukubi-docs #56); the vos panel's answers (ukubi-docs #57); owner, 2026-12-13; doubt cycles. |
-| A7 | The Go module is fetched from the Forgejo repo directly (`GOPRIVATE`): the game's Docker build and CI, and vos's wordsvc, get LAN reach to `git.bnei.lan`. Check first whether git credentials are needed at all: the tinker repo is public. If they are, they come from Infisical. No GitHub mirror. | Owner. The game's `Dockerfile:11-12` today expects every module on proxy.golang.org: that note and step change. |
+| A7 | The Go module is fetched from the public Forgejo repo (`git.bnei.dev/MohammadBnei/tinker`) with plain `go get` and `GOPRIVATE=git.bnei.dev`, which only keeps proxy.golang.org and sum.golang.org out of the fetch. No credentials, no LAN reach. No GitHub mirror. | Owner, 2026-12-13: "self hosting should be fluid and easy, not full of read tokens and scopes". The game's `Dockerfile:11-12` today expects every module on proxy.golang.org: that note changes. |
 
 ## Part B: the Tinker hall (ukubi-game)
 
@@ -54,16 +54,28 @@ the library (the tinker repo); B, the game's hall (ukubi-game).
    rules across edges, scope) stay Go code in `tick.Check`, the owner's pick. Declaration order, which v5's results
    depend on, is an `ord` attr. Tinker CI builds TinyGo from slice 2 as a build check that reports the size (about
    218 KB at v0.2.0, measured with the CI job's build); slice 4 sets the budget. Slice 2 shipped as tinker v0.2.0.
-4. **Freeze.** What a freeze stops (the clock, writes, or both) and how players see it.
-5. **Budgets.** The wasm byte budget (A1); the world stream (today's server sends the whole world every tick to every
-   client, `server.ts:132,144-147`: the game needs deltas); a prop budget; a card cap per device
-   (`cardsDom.ts:35-38`).
-6. **Player nodes (B6).** When a player's node is made and removed, whether guests get one (plan/21:55: guests never
-   build), and how agents are signed in (realm tickets carry owner and friend only).
+4. **Freeze.** Settled 2026-12-13: a freeze stops the clock and every write (press, switch, edit, reset, load); reads
+   (look, why, history) keep working, so why answers do not drift. A write is refused at the host door ("the world is
+   frozen"), not logged by Step. Only the owner freezes, over the owner's realm socket (`TinkerOp{freeze}`, gated by the
+   ticket role), never over MCP. Watchers get a `frozen` flag; slice 6 draws it as a glyph and a word, never a hue
+   alone (B8).
+5. **Budgets.** Wasm: settled in slice 4. World stream, settled 2026-12-13: whole-view frames (`AppendView` JSON), sent
+   only when the bytes changed and only to watching pages, at most about 8 KB a second each (measured on v0.5.0: 1.8 to
+   7.8 KB raw per view). The host drops ButtonViews of other actors before sending, so actor nodes do not inflate it.
+   Revisit deltas past 32 KB raw. Prop and card budgets belong to slices 6 and 9.
+6. **Player nodes (B6).** Settled 2026-12-13: a node is made lazily at the first press or switch and kept (a remove is
+   an ordinary edit). Ids are `p-<pseudonym>` and `a-<agent name>`, never the OIDC subject; the owner maps to
+   `tick.Owner`. A new actor gets copies of the wish links of the presets' existing `you` node (the template; owner
+   pick). Guests get no node and no stream. Agents sign in to MCP with one shared bearer, `UKUBI_REALM_MCP_TOKEN`, and are
+   named by the MCP client name (sanitised to `[a-z0-9-]{1,24}`) (owner picks).
 7. **The re-layout push (B9).** Who moves a player when the grid re-lays: plan/21 has the server only clamp the
    client's pose.
-8. **Which server holds the world** (plan/21 puts shared dynamic state in the realm: `21-the-shared-world.md:72`),
-   and who shows other players in the hall.
+8. **Which server holds the world.** Settled 2026-12-13 (owner pick): the realm. It already has identity, the
+   socket, presence (interiors are shared instances, so players in the hall see each other with no new code) and the
+   event log. Plan/21's "ids, never meaning" is amended: a Tinker world is public game content, visible to every
+   signed-in friend, and MCP tool descriptions say so. The world's shape, freeze and live marking persist: the marking is
+   saved at graceful shutdown and restored, and the event log is compacted (last claim per node and key, last departure
+   per subject), never trimmed by age, so why stays true across a redeploy.
 9. **Plan/32's rest.** Its ports, bindings, effects and components: whether they land in the Go core, and when.
 10. **The vos link.** The follow-a-link camera (vos plan, decision 8): whether the hall gets it too.
 
@@ -89,13 +101,26 @@ A (the tinker repo):
    of the panels and of its anchor (the phone keeps its bottom sheet); A5's hook is `Allow(Wish)`, run first for
    each wish in `Step`; edits get no hook, and a freeze is the host's rule, with no engine code. After the goldens were
    deleted, the story files carry their own events, why lines, a few pinned view fields and a few final marking
-   fields. The tinker repo turned private on Forgejo with a public GitHub mirror of main and tags (owner, to close a
-   fork-PR path to the root build runner), so A7's credentials are now needed. tinker.bnei.dev moves to gitops in
+   fields. The tinker repo had turned private on Forgejo; it is public again (owner, 2026-12-13), so A7 needs no
+   credentials (`go list -m -versions` lists v0.1.0 to v0.5.0 anonymously). tinker.bnei.dev moves to gitops in
    infra-bootstrap, following pi-lab.
 
-B (ukubi-game), after slice 4, and after open questions 2 and 4 to 8:
-5. Module fetch through `GOPRIVATE` (A7). The game server runs the world on the Go core; MCP for agents; player and
-   agent nodes; the allow hook.
+B (ukubi-game), after slice 4, and after open question 2:
+5. The realm runs the world on the Go core; MCP for the owner's Claude Code and fleet agents; player and agent nodes;
+   the allow hook. Edits cap labels at 64 chars (control characters stripped), the world at about 300 nodes and 600
+   edges, `tinker_load` at 64 KB, with a per-token edit limit; MCP text is framed as world data, not instructions.
+   Reset and load events record their actor. Four PRs, in order:
+   1. ukubi-game `internal/tinkerhost`: the world owner (pure: Act, Step, Edit, Freeze, View, Why, Export), actors and
+      allow, log compaction, the module fetch (go.mod, Dockerfile, CI `GOPRIVATE`).
+   2. ukubi-game realm wiring and MCP: a 1 Hz ticker off the realm lock (lock order r.mu, then world.mu), proto
+      `TinkerOp`/`TinkerView`, watchers, the `tinker.world` event and the save at shutdown; `POST /mcp` on the realm
+      listener (one shared bearer, tools look, why, press, switch, place, link, remove, reset, load; no freeze tool).
+   3. agent-fleet: the credential-proxy allowlist for `realm.bnei.dev` (`definitions/load.go:54` `serviceHosts`) and
+      agent egress to it.
+   4. infra-bootstrap (owner merges): secret `UKUBI_REALM_MCP_TOKEN` in `ukubi-realm-config`.
+   Acceptance, deployed: `tinker_look` from the owner's Claude Code shows a loaded world ticking; a fleet agent presses
+   and places on two-key-door or cluster plus `you`; the owner freezes over the socket and an agent cannot; the world
+   survives a realm redeploy with its why answers intact; two tabs sending `TinkerOp{watch}` both receive views.
 6. The tinker hall: the interior kind, the physics for floor colliders and a live resize, the flow grid, the props,
    re-layout and the push.
 7. The radial on plates and props: Press and Why (a lit path first); plan/31's hub transition.

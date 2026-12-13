@@ -77,6 +77,9 @@ The server knows nothing about the land: `hexLand` and `decorOf` run only in the
   - The realm never writes to infra, the town or visitors, so there is no cycle.
   - Clients get meaning from the edge (the owner pod for the owner) and place from the realm. The realm sends ids,
     never meaning.
+  - One exception: a Tinker world (plan/34) is game content the realm owns, so it carries its own labels and why
+    text. It is public to every signed-in friend: nothing about the town or the cluster may be written into it, and
+    the MCP tool descriptions say so. The town to snapshot to realm loop still does not form.
 - **Residents stay in the client:**
   - Their rounds are deterministic: they read the resident's id, its building and the hour.
   - The world clock uses one fixed zone, not the viewer's.
