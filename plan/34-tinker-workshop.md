@@ -34,7 +34,7 @@ the library (the tinker repo); B, the game's hall (ukubi-game).
 | B2 | Miniature scale: the rider is toy-sized among the diagram's props; props stand house-sized. | Owner. |
 | B3 | The game hosts its own implementation of Tinker and imports Tinker's Go core for the logic. The game owns only its side: the projector (props, hall, cards), the host flows (who a player is, sign-in, the allow rule), and the walk on the game's own physics (`internal/physics`), input (`world-input.ts`) and phone rules. No game code goes into Tinker. tinker.bnei.dev gets no walk. | Owner. |
 | B4 | A new interior kind, the **tinker hall**, in a town building. It is sized from the world and grows with it, with prop colliders on the floor. The existing workshop interior (`game/atlastree.go:15`) is left as it is. This needs physics work: interiors today are walkable boxes only (`internal/physics/step.go:74-99`), passed to wasm in fixed slots (`internal/physwasm/bridge.go:552-554`), with about 11 KB of `physics.wasm` budget left. | Owner. Doubt cycles: interiors are fixed 12x12 rooms (`world-interior.ts:31-32`). |
-| B5 | One live world for the whole game, run by the game server on Tinker's Go core; MCP agents act on the same world. | Owner. |
+| B5 | One live world for the whole game, run by the realm on Tinker's Go core; MCP agents act on the same world. | Owner. |
 | B6 | Control: players, and MCP agents, are actor nodes in the Tinker world, so its own wish links name who may press. Everyone acts the same way (press, switch, build through MCP, reset, presets), except that only the owner may freeze the world. The game's allow hook (A5) maps a signed-in player or agent to its node. | Owner: "Owner can freeze but other than that everyone equal"; "Players as world nodes". |
 | B7 | Verbs in the hall: walk; E or a tap on a plate or a prop opens the hex radial (plan/31): Press on the hub of a plate, Why as a tile. A press is a write: hub press, then the confirm ring and its timer, then the act. Plan/31 gains this transition (today its hub is not a tile). On the phone, a tap on a plate out of reach selects it, a second tap walks there (mobile-controls). No building in the hall. | Owner. One pattern everywhere (the radial decision of 2026-12-06). |
 | B8 | Looks: game-native props. Each form maps to a game prop; the Kenney kits in `ukubi-kit/kits/` may be used freely. Tinker's theme rules still bind: status owns hue and always comes with a glyph. | Owner. |
@@ -55,7 +55,7 @@ the library (the tinker repo); B, the game's hall (ukubi-game).
    depend on, is an `ord` attr. Tinker CI builds TinyGo from slice 2 as a build check that reports the size (about
    218 KB at v0.2.0, measured with the CI job's build); slice 4 sets the budget. Slice 2 shipped as tinker v0.2.0.
 4. **Freeze.** Settled 2026-12-13: a freeze stops the clock and every write (press, switch, edit, reset, load); reads
-   (look, why, history) keep working, so why answers do not drift. A write is refused at the host door ("the world is
+   (`tinker_look`, which also answers why and history) keep working, so why answers do not drift. A write is refused at the host door ("the world is
    frozen"), not logged by Step. Only the owner freezes, over the owner's realm socket (`TinkerOp{freeze}`, gated by the
    ticket role), never over MCP. Watchers get a `frozen` flag; slice 6 draws it as a glyph and a word, never a hue
    alone (B8).
@@ -105,23 +105,25 @@ A (the tinker repo):
    credentials (`go list -m -versions` lists v0.1.0 to v0.5.0 anonymously). tinker.bnei.dev moves to gitops in
    infra-bootstrap, following pi-lab.
 
-B (ukubi-game), after slice 4, and after open question 2:
+B (ukubi-game), after slice 4 (waits on nothing beyond this plan's decisions):
 5. The realm runs the world on the Go core; MCP for the owner's Claude Code and fleet agents; player and agent nodes;
    the allow hook. Edits cap labels at 64 chars (control characters stripped), the world at about 300 nodes and 600
    edges, `tinker_load` at 64 KB, with a per-token edit limit; MCP text is framed as world data, not instructions.
-   Reset and load events record their actor. Four PRs, in order:
+   Reset and load events record their actor. Compaction runs on overflow, at about 100k events. An edit on a live
+   world fails with "reset first (this wipes the run for everyone)". First boot is an empty world: the owner runs
+   `tinker_load` and the result persists (so no `--tinker-world` flag and no presets PR). Four PRs, in order:
    1. ukubi-game `internal/tinkerhost`: the world owner (pure: Act, Step, Edit, Freeze, View, Why, Export), actors and
       allow, log compaction, the module fetch (go.mod, Dockerfile, CI `GOPRIVATE`).
    2. ukubi-game realm wiring and MCP: a 1 Hz ticker off the realm lock (lock order r.mu, then world.mu), proto
       `TinkerOp`/`TinkerView`, watchers, the `tinker.world` event and the save at shutdown; `POST /mcp` on the realm
-      listener (one shared bearer, tools look, why, press, switch, place, link, remove, reset, load; no freeze tool).
-   3. agent-fleet: the credential-proxy allowlist for `realm.bnei.dev` (`definitions/load.go:54` `serviceHosts`) and
+      listener (one shared bearer, tools `tinker_look {since_tick}` (history folded in), `tinker_why`, press, switch, place, link, remove, reset, load; no freeze tool).
+   3. agent-fleet: the credential-proxy allowlist for `realm.bnei.dev` (`definitions/load.go:56` `serviceHosts`; the refusing check is :529) and
       agent egress to it.
    4. infra-bootstrap (owner merges): secret `UKUBI_REALM_MCP_TOKEN` in `ukubi-realm-config`.
    Acceptance, deployed: `tinker_look` from the owner's Claude Code shows a loaded world ticking; a fleet agent presses
    and places on two-key-door or cluster plus `you`; the owner freezes over the socket and an agent cannot; the world
    survives a realm redeploy with its why answers intact; two tabs sending `TinkerOp{watch}` both receive views.
-6. The tinker hall: the interior kind, the physics for floor colliders and a live resize, the flow grid, the props,
+6. The tinker hall (after open questions 2 and 7): the interior kind, the physics for floor colliders and a live resize, the flow grid, the props,
    re-layout and the push.
 7. The radial on plates and props: Press and Why (a lit path first); plan/31's hub transition.
 8. The strategy view extracted, applied to the hall for every player.
