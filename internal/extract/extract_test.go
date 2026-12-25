@@ -299,6 +299,23 @@ func TestTrackedSkipsRefOnly(t *testing.T) {
 	}
 }
 
+// A branch written in full, as ArgoCD also takes it, is the same branch.
+func TestTrackedFullBranchName(t *testing.T) {
+	x := &Ctx{track: map[Track]bool{}}
+	el := element{RepoURL: "https://git.bnei.dev/MohammadBnei/wird.git", TargetRevision: "main"}
+	app(x, graph.Source{}, "wird", expandSpec(appSpec{Source: &source{RepoURL: "{{.repoURL}}", TargetRevision: "refs/heads/{{.targetRevision}}", Path: "helm"}}, el), el)
+	if len(x.track) != 1 || !x.track[Track{"wird", "main"}] {
+		t.Errorf("tracked %v, want wird@main", x.track)
+	}
+	var g graph.Graph
+	if err := g.Merge(x.g); err != nil {
+		t.Fatalf("merge: %v", err)
+	}
+	if n := len(g.Edges); n != 1 || g.Edges[0].Attrs["branch"] != "main" {
+		t.Errorf("edges %+v, want one wird edge at main", g.Edges)
+	}
+}
+
 func TestMachinesWithoutNodesFile(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, lanPath)

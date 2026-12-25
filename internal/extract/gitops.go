@@ -168,7 +168,7 @@ func app(x *Ctx, src graph.Source, name string, spec appSpec, el element) {
 			continue
 		}
 		e := graph.Edge{From: id, To: graph.ID(graph.KindRepo, repo), Kind: graph.EdgeGit, Origin: graph.Declared, Source: src,
-			Attrs: map[string]string{"branch": s.TargetRevision}}
+			Attrs: map[string]string{"branch": branchOf(s.TargetRevision)}}
 		switch {
 		case s.Path != "":
 			e.Attrs["paths"] = s.Path
@@ -176,7 +176,7 @@ func app(x *Ctx, src graph.Source, name string, spec appSpec, el element) {
 			e.Attrs["paths"] = strings.Join(el.ValuesPath, ",")
 		}
 		x.Edge(e)
-		x.Track(Track{Repo: repo, Branch: s.TargetRevision})
+		x.Track(Track{Repo: repo, Branch: branchOf(s.TargetRevision)})
 	}
 	x.Node(graph.Node{ID: id, Kind: graph.KindApp, Attrs: attrs, Source: src})
 	if el.Hostname != "" {
@@ -185,6 +185,10 @@ func app(x *Ctx, src graph.Source, name string, spec appSpec, el element) {
 		x.Edge(graph.Edge{From: dns, To: id, Kind: graph.EdgeRoute, Origin: graph.Declared, Source: src})
 	}
 }
+
+// branchOf is the branch a git source follows: ArgoCD takes its short name or its full one (refs/heads/main), atlas knows
+// the short one.
+func branchOf(targetRevision string) string { return strings.TrimPrefix(targetRevision, "refs/heads/") }
 
 // hasPath: one of srcs is a path source of repo, which decides the branch atlas reads; a ref-only source then does not.
 func hasPath(srcs []source, repo string) bool {
