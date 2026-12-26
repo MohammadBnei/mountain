@@ -48,7 +48,7 @@ The brief behind it is the doc "ukubi game: one-screen wireframe brief".
 - **Databases on the VMs too:** users and open connections, a database console (pgweb, which already runs), and
   Patroni's controls.
 - **Full admin detail.** Postgres shows its live primary and replicas, lag, connections, databases and sizes, read
-  from Patroni and Pigsty's metrics. Never from `pigsty.yml`'s `pg_role`, which has been wrong twice (its comments of
+  from Patroni and the cluster's Prometheus. Never from `pigsty.yml`'s `pg_role`, which has been wrong twice (its comments of
   2026-10-03 and 2026-10-18).
 - **Secrets: the game never reads a value.** Values are reached only through Infisical: a link to the project and
   environment, or Infisical's secret sharing.
@@ -129,7 +129,7 @@ The existing paths stay as thin aliases, so `gate_test.go`'s route table and the
 | argocd | the app, its history, its diff to git | sync, rollback (auto-sync off first), auto-sync back on | none | `Application` objects through Kubernetes; the diff through ArgoCD's API, with the game's ArgoCD account |
 | patroni | members, roles, lag, timeline, paused | switchover, restart a member, reinit a replica | none | Patroni's REST API on each member (port 8008) |
 | postgres | users, connections, databases and sizes, locks, slow queries (redacted) | cancel or end a connection | open pgweb; a SQL console later | `dbuser_game` on the primary |
-| logs | the last N lines | none | follow | Loki for pods; Pigsty's VictoriaLogs for the VMs |
+| logs | the last N lines | none | follow | Loki, for the pods and the VMs |
 | fleet | sessions on this target | open a session, stop one, answer, say | the fleet island | core's AgentService (R11) |
 | links | none | none | the repo in vscode.dev, the app's door, its Grafana dashboard, its Infisical project | nothing: a URL |
 | game, world | goals, wonders, incidents | the game's verbs; merge; answer an incident | none | the game's log; the sim's `Control` |
@@ -148,7 +148,7 @@ The existing paths stay as thin aliases, so `gate_test.go`'s route table and the
 | an ArgoCD app | argocd, kubernetes (its workloads), logs, links |
 | a k8s node (houses) | kubernetes node actions: describe, cordon, uncordon. Drain is an open question |
 | add-ons | kubernetes (their DaemonSets and Deployments), logs |
-| Postgres | patroni, postgres, logs (VictoriaLogs), links (pgweb) |
+| Postgres | patroni, postgres, logs (Loki), links (pgweb) |
 | other VMs (guests) | read only (probes) until SSH is decided |
 | any building | fleet, links (its repo) |
 
@@ -187,7 +187,7 @@ The endpoints each mirror serves are fixed in a contract package, the way atlas'
 | ArgoCD | Its `Application` objects through the same mirror, plus its diff API. Sync, rollback and the sync-policy patch become sim events, the way `app.sync` already is. The ApplicationSet controller and self-heal are mirrored too, so the rule that makes a rollback hold is tested. |
 | Patroni | Its REST endpoints. A switchover moves the sim's leader, and atlas sees it through the metrics mirror. |
 | Postgres | A wire mirror for the read queries. Not a container: a real Postgres brings its own pids and clocks, and breaks determinism. |
-| Loki, VictoriaMetrics, VictoriaLogs | Their query APIs, answered from the sim's events, deterministic per seed. |
+| Loki, Prometheus | Their query APIs, answered from the sim's events, deterministic per seed. |
 | authentik | Its re-authentication (`prompt=login`, `auth_time`), beside the token endpoint it already mirrors. |
 | Fleet | Runs for real (kind-local), as in R11. Exec on a kind-local fleet pod reaches it for real; everything else gets the scripted shell. |
 
@@ -241,7 +241,7 @@ game's code.
   server or DNS under Cilium. Its egress:
   - `toEntities: [kube-apiserver]`, and DNS;
   - GitHub, Alertmanager, core, atlas and authentik;
-  - Loki, and Pigsty's VictoriaMetrics and VictoriaLogs;
+  - Loki and Prometheus;
   - Patroni (port 8008), Postgres, and ArgoCD's API.
 - **Drift.** Direct writes create states that atlas's git poll can't see. The marks on buildings show them
   (auto-sync off, cordoned), read from the cluster's own facts.
@@ -258,7 +258,7 @@ The wireframe is the target.
 - **A mark on a building** shows a state the console left behind (auto-sync off, cordoned) at every zoom level, and
   disappears when the state does.
 - **Phone:** the same actions in the bottom sheet, with the confirmation as a sheet.
-- **Changes the wireframe needs:** pg02's logs drawer shows its logs from VictoriaLogs. The "No logs reach the game"
+- **Changes the wireframe needs:** pg02's logs drawer shows its logs from Loki. The "No logs reach the game"
   empty state stays for parts whose logs reach no store.
 
 ## 7. Slices (each with its own plan and doubt cycle)
@@ -336,9 +336,8 @@ fresh sign-in are its limits.
 - The fresh sign-in: yes, after 10 minutes.
 - ArgoCD's diff: yes, with its own account.
 - The sim's Postgres: a wire mirror.
-- Logs from the VMs: Pigsty v4.3, as vendored, enables VictoriaLogs on its infra node (`vlogs_enabled: true`, port
-  9428, `/vlogs` on `pigsty.bnei.lan`) and a vector collector on every Postgres node, and `pigsty.yml` turns neither
-  off. The live cluster confirms this before C1 relies on it.
+- Logs from the VMs: in Loki since 2026-11-22 (infra-bootstrap ADR-0090), by the labels `host` and `job`. Pigsty's own
+  VictoriaLogs and VictoriaMetrics are off since 2026-12-26; its exporters feed the cluster's Prometheus.
 
 ## Verification
 - **This draft:** two doubt cycles, plus the owner's answers.

@@ -184,7 +184,8 @@ and the sim mirrors (or, for what we own, runs) every signal the game uses.
 - **Houses:** all 5 schedulable nodes, the control planes included.
   - Population is bounded by CPU and RAM, which do bind; the pod cap never does.
   - Population is drawn only once the pod query and its mirror exist.
-- **Data's occupancy is unknown, never zero:** Pigsty's metrics live in its own VictoriaMetrics.
+- **Data's occupancy is unknown, never zero:** Pigsty's metrics lived in its own VictoriaMetrics
+  until 2026-12-26. They are in the cluster's Prometheus now, so this can change.
 
 **One age for the whole town, held (owner).**
 - **It replaces 09's score and Civ R9's per-building levels.** The age's look takes over theirs, and Civ R9's
@@ -460,7 +461,7 @@ later, as one more source feeding the same catalog and review.
      smoke, a critical alert firing on it fire), unknown as is (R7.1) with a count, at risk (a `needs` supplier down,
      one hop; a supplier unknown is risk unknown) as a ring on the plot, and raiders by the Watchtowers rule exactly
      (the watched rule at the warning rung, others once the damage shows, its own or a part's). A Grafana-only watch
-     (Postgres's) never reaches Alertmanager: that watchtower is blind until a Prometheus rule watches it. Built:
+     (Postgres's, until 2026-12-26) never reaches Alertmanager: that watchtower is blind until a Prometheus rule watches it. Built:
      mountain #42, ukubi-game #11. Open (owner, 2026-10-26: decided once seen): fire follows the Watchtowers rule (a
      critical alert on an unwatched, undamaged building lights nothing and is counted unseen), or fire is a health look
      lit by any critical alert placed on the building;
@@ -474,7 +475,7 @@ later, as one more source feeding the same catalog and review.
      their channels): supply lines by what they are needed for (dashed where only declared), roads from each workshop
      (a workshop feeding 8 or more is one trunk per district), walls and doors (a post per door by its kind, mesh
      peers apart), watchtowers (blind where only Grafana watches, a post where a probe has no rule), and atlas's own
-     land lens. Gaps: doors are read from ApplicationSet hostnames only, and Postgres's tower stays blind;
+     land lens. Gaps: doors are read from ApplicationSet hostnames only, and Postgres's tower stayed blind until 2026-12-26;
    - **4d, zoom, units, construction,** in three PRs:
      - **4d1, zoom levels and the building card (built: ukubi-game #14):** the level is read from how much ground the
        camera sees (map, district, building); the map's banners carry each district's live marks; shadows follow the
