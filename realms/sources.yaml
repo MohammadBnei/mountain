@@ -316,7 +316,7 @@ sources:
       - "node health of the single-node layout"
     freshness: on request
     retention: none
-    notes: "not scraped anywhere; only a TCP probe (guest-granary) watches Garage"
+    notes: "its own metrics are scraped by prom-cluster (garage.bnei.lan:3903); guest-granary is the TCP probe"
     config_ref: [infra-bootstrap/ansible/playbooks/garage-configure.yml]
     verified: "config only"
 

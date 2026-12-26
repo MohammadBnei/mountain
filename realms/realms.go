@@ -424,6 +424,9 @@ func checkSources(r *Realms) error {
 // checkProbes: each probe names a listed component.
 func checkProbes(r *Realms) error {
 	node := map[string]string{} // node -> its probe: every reader keeps one probe per node
+	for _, h := range slices.Sorted(maps.Keys(r.Hosts)) {
+		node["host:"+h] = "pve-" + h // a listed host is probed as pve-<host> without a row
+	}
 	for _, target := range slices.Sorted(maps.Keys(r.Probes)) {
 		id := r.Probes[target]
 		if _, ok := r.Components[id]; !ok {
