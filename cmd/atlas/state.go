@@ -25,7 +25,6 @@ import (
 // The sources `atlas state` asks (sources.yaml ids).
 const (
 	srcProm    = "prom-cluster"
-	srcPigsty  = "pigsty-vmetrics"
 	srcPatroni = "patroni-rest"
 )
 
@@ -160,15 +159,11 @@ func (d *door) askFor(about string, al realms.Alias, name string) []metricAsk {
 		return []metricAsk{ask("probe", "probe_success{target="+q+"}", false)}
 	case al.Source == srcProm && al.Field == "node":
 		return []metricAsk{ask("ready", `kube_node_status_condition{node=`+q+`,condition="Ready",status="true"}`, false)}
-	case (al.Source == srcProm || al.Source == srcPigsty) && al.Field == "instance":
+	case al.Source == srcProm && al.Field == "instance":
 		return []metricAsk{ask("scrape", "up{instance="+q+"}", false)}
-	case al.Source == srcPigsty && al.Field == "ins" && kind == graph.KindPG:
+	case al.Source == srcProm && al.Field == "ins" && kind == graph.KindPG:
 		return []metricAsk{ask("up", "pg_up{ins="+q+"}", false), ask("in_recovery", "pg_in_recovery{ins="+q+"}", false),
 			ask("connections", "pg_db_numbackends{ins="+q+"}", true), ask("max_connections", "pg_setting_max_connections{ins="+q+"}", false)}
-	case al.Source == srcPigsty && al.Field == "ins":
-		return []metricAsk{ask("scrape", "up{ins="+q+"}", false)}
-	case al.Source == srcPigsty && al.Field == "vip":
-		return []metricAsk{ask("probe", `probe_success{job="pgsql-vip",vip=`+q+`}`, false)}
 	}
 	return nil
 }
@@ -196,7 +191,7 @@ func (d *door) state(ctx context.Context, o doorOpts, hc *http.Client, name stri
 	for _, a := range asks {
 		bySource[a.source] = append(bySource[a.source], a)
 	}
-	base := map[string]string{srcProm: o.Prom, srcPigsty: o.Pigsty}
+	base := map[string]string{srcProm: o.Prom}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	run := func(src string, f func(ctx context.Context) error) {
@@ -272,7 +267,7 @@ func (d *door) state(ctx context.Context, o doorOpts, hc *http.Client, name stri
 	}
 	wg.Wait()
 	if len(asks) == 0 && len(members) == 0 {
-		ans.Unknown = append(ans.Unknown, Unknown{About: id, What: "state", Reason: "no recipe reads this kind in the door's first slice (prom-cluster, pigsty-vmetrics, patroni-rest)"})
+		ans.Unknown = append(ans.Unknown, Unknown{About: id, What: "state", Reason: "no recipe reads this kind in the door's first slice (prom-cluster, patroni-rest)"})
 	}
 	for _, s := range ans.Sources {
 		ans.Partial = ans.Partial || s.Status != "ok"
@@ -379,7 +374,7 @@ type promSeries struct {
 }
 
 // promRange asks base's instant query API a range selector and keeps each series' last sample (a value that isn't
-// a finite number is kept as Bad). Prometheus and VictoriaMetrics both answer a matrix.
+// a finite number is kept as Bad). Prometheus answers a matrix.
 func promRange(ctx context.Context, hc *http.Client, base, q string) ([]promSeries, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+contract.PromQueryPath+"?query="+url.QueryEscape(q), nil)
 	if err != nil {

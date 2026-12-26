@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -422,10 +423,16 @@ func checkSources(r *Realms) error {
 
 // checkProbes: each probe names a listed component.
 func checkProbes(r *Realms) error {
-	for target, id := range r.Probes {
+	node := map[string]string{} // node -> its probe: every reader keeps one probe per node
+	for _, target := range slices.Sorted(maps.Keys(r.Probes)) {
+		id := r.Probes[target]
 		if _, ok := r.Components[id]; !ok {
 			return fmt.Errorf("realms.yaml: probe %s -> %s is not a listed component", target, id)
 		}
+		if o, ok := node[id]; ok {
+			return fmt.Errorf("realms.yaml: probes %s and %s both probe %s: one probe per node (give the other an alias row)", o, target, id)
+		}
+		node[id] = target
 	}
 	return nil
 }

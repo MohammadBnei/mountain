@@ -7,18 +7,16 @@
 //	      [--repos dir] [--every 2m] [--dev] [--graph-fixture file] [--live-fixture file] [--feed-fixture file]
 //	atlas project --repos <dir> [--dsn …] [--drop-repos]   (store one projection from local checkouts)
 //	atlas resolve <name>   (the canonical id(s) of a name, each alias's source and status; JSON on stdout)
-//	atlas state [--prom-url URL] [--pigsty-url URL] [--patroni-url URL]... [--source-budget 1.5s] [--budget 3s] <id|alias>
+//	atlas state [--prom-url URL] [--patroni-url URL]... [--source-budget 1.5s] [--budget 3s] <id|alias>
 //
 // resolve and state are the door's first slice (resolve.go, state.go; design-2026-11/door-hybrid-F.md): read-only
-// GETs to the cluster Prometheus, Pigsty's VictoriaMetrics and Patroni's REST API, nothing stored, no route. An
+// GETs to the cluster Prometheus and Patroni's REST API, nothing stored, no route. An
 // ambiguous name is never picked: resolve lists every id, state exits 2 with that list. A name that resolves to
-// nothing exits 1; a state with no fact because every source it asked failed exits 3. From the laptop, forward the three through k9s and point the flags at the forwards:
+// nothing exits 1; a state with no fact because every source it asked failed exits 3. From the laptop, forward the
+// Prometheus with kubectl and point --prom-url at it (Patroni answers on the LAN, so its defaults are right at home):
 //
-//	ssh -o BatchMode=yes -tt -L 19090:127.0.0.1:19090 k9s \
-//	    kubectl -n monitoring port-forward svc/platform-prometheus-kube-p-prometheus 19090:9090 &
-//	ssh -o BatchMode=yes -N -L 18428:pigsty.bnei.lan:80 -L 18008:192.168.1.205:8008 -L 18009:192.168.1.207:8008 k9s &
-//	atlas state --prom-url http://127.0.0.1:19090 --pigsty-url http://127.0.0.1:18428/vmetrics \
-//	    --patroni-url http://127.0.0.1:18008 --patroni-url http://127.0.0.1:18009 pg-proxmox
+//	kubectl -n monitoring port-forward svc/platform-prometheus-kube-p-prometheus 19090:9090 &
+//	atlas state --prom-url http://127.0.0.1:19090 pg-proxmox
 //
 // Env: DATABASE_URL (Postgres; empty = memory-only: the latest projection only, no history),
 // MOUNTAIN_FORGE_TOKEN (Forgejo read:repository token for the repo poll; empty = no poll, --repos or the stored projection only),

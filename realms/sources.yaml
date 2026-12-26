@@ -3,10 +3,11 @@
 # (from design-2026-11/source-registry.draft.yaml). Embedded in atlas (realms.LoadSources); `atlas state` reads the
 # freshness_limit of the sources it asks. No secrets here: auth says what a source needs, never the value.
 #
-# reach.laptop: how an agent on the owner's laptop gets there. Everything on the LAN is reached through
-#   the k9s-dashboard LXC (192.168.1.110, `ssh k9s`, which holds a cluster-admin kubeconfig). Read-only use only.
-#   APISERVER_PROXY = ssh -o BatchMode=yes k9s kubectl get --raw "/api/v1/namespaces/<ns>/services/<svc>:<port>/proxy<path>"
-#   LAN_CURL        = ssh -o BatchMode=yes k9s curl -s -m8 <url>   (GET only)
+# reach.laptop: how an agent on the owner's laptop gets there. The k9s host is gone: kubectl runs on the laptop with
+#   the admin kubeconfig (~/.kube/config) and the LAN is reached directly. Read-only use only. An entry that still
+#   says `ssh k9s` is older than that; run it without the ssh.
+#   APISERVER_PROXY = kubectl get --raw "/api/v1/namespaces/<ns>/services/<svc>:<port>/proxy<path>"
+#   LAN_CURL        = curl -s -m8 <url>   (GET only)
 # reach.cluster: the in-cluster address a pod would use.
 # freshness: how often the source itself updates (scrape, poll, reconcile). A reader adds its own lag.
 # freshness_limit: past this age a fact from the source is unknown, never its last value (a Go duration). Set on
@@ -67,7 +68,7 @@ sources:
   - id: prom-cluster
     kind: metrics
     reach:
-      laptop: "APISERVER_PROXY monitoring/platform-prometheus-kube-p-prometheus:9090 /api/v1/query"
+      laptop: "kubectl -n monitoring port-forward svc/platform-prometheus-kube-p-prometheus 19090:9090, then http://127.0.0.1:19090/api/v1/query"
       cluster: "http://platform-prometheus-kube-p-prometheus.monitoring:9090 (no IngressRoute)"
     auth: none
     knows:
@@ -81,18 +82,20 @@ sources:
       - "argocd_app_info"
       - "traefik"
       - "zot"
+      - "garage (its own metrics)"
       - "netbird"
       - "agent-fleet-core"
       - "mountain (atlas)"
       - "provisioner"
       - "blackbox probe_success"
+      - "Postgres, Patroni, pgbouncer and pgBackRest of the pg-proxmox members (job pgsql, labels cls, ins, ip)"
+      - "the hosts outside the cluster (job node-exporter, instance = host name: bnei, server1, ex-laptop, i9, pihole, pg01, pg02, pg-etcd-witness; node_uname_info nodename)"
+      - "HAProxy on the Postgres VMs (job node, :9101)"
       - "ALERTS"
     not_known:
-      - "Proxmox hosts"
-      - "PVE guests other than via blackbox TCP"
-      - "Postgres (that is pigsty-vmetrics)"
+      - "PVE guests other than pg01, pg02 and pg-etcd-witness (blackbox TCP only)"
       - "cilium/hubble metrics (not scraped)"
-    freshness: "30s scrape (kubelet probes 10s, traefik and mountain 15s); 22 jobs, ~60 targets"
+    freshness: "30s scrape (kubelet probes 10s, traefik, mountain and Postgres 15s); 22 jobs, ~60 targets"
     freshness_limit: 90s
     retention: "7d / 18GB configured; actual: oldest sample 2026-11-12T15:09Z (~45h). Volume moved to local-path on k8s-worker-02 (#414)"
     config_ref: [infra-bootstrap/gitops/platform/values/prometheus/values.yaml, gitops/platform/common-app-chart/templates/servicemonitor.yaml]
@@ -102,13 +105,13 @@ sources:
     reach: { laptop: "via prom-cluster: probe_success{target=...}", cluster: "platform-blackbox-exporter-prometheus-blackbox-exporter.monitoring:9115" }
     auth: none
     knows:
-      - "pve-bnei/pve-server1/pve-ex-laptop (TCP :8006)"
+      - "pve-bnei/pve-server1/pve-ex-laptop/pve-i9 (TCP :8006)"
       - "guest-archive-h1/h2 (Patroni /health)"
       - "guest-witness (etcd TLS)"
+      - "guest-pg-etcd-1/2 (etcd TLS on pg02 and pg01)"
+      - "guest-pg-vip (TCP to 192.168.1.232:5432, the address the apps use)"
       - "guest-granary (Garage :3900)"
-      - "guest-cellar (NFS :2049)"
       - "guest-forge (build-runner :22)"
-      - "guest-mill (hermes :9119)"
       - "netbird"
       - "ext-github"
       - "ext-anthropic"
@@ -141,6 +144,7 @@ sources:
     auth: "none (auth_enabled: false)"
     knows:
       - "all pod stdout/stderr"
+      - "logs of the Postgres VMs (Grafana Alloy on each host)"
       - "labels app (=app.kubernetes.io/instance)"
       - "container"
       - "job (=ns/pod)"
@@ -162,7 +166,6 @@ sources:
       - "dashboards"
       - "Grafana-managed alert rules from common-app-chart (a 3rd alert engine, also to Discord)"
       - "datasources ds-platform-prometheus"
-      - "ds-prometheus (= Pigsty VM, despite the name)"
       - "ds-loki"
     freshness: "per query"
     retention: "none of its own (reads the stores)"
@@ -225,60 +228,6 @@ sources:
     config_ref: [infra-bootstrap/gitops/platform/values/traefik/values.yaml]
 
   # ---------------------------------------------------------------- Pigsty plane (pg01 VM, 192.168.1.205)
-  - id: pigsty-vmetrics
-    kind: metrics
-    reach:
-      laptop: "LAN_CURL http://pigsty.bnei.lan/vmetrics/api/v1/query  (Prometheus-compatible)"
-      cluster: "http://pigsty.bnei.lan/vmetrics (Grafana datasource uid ds-prometheus)"
-    auth: none
-    knows:
-      - "pg-proxmox-1/-2 (pg_exporter :9630, pgbouncer :9631, patroni :8008, pgbackrest :9854)"
-      - "node metrics of pg01/pg02/pg-etcd-witness (ins label, not hostname)"
-      - "etcd-1/2/3"
-      - "redis-main-1-6379"
-      - "infra (grafana, vmetrics, vlogs, vtraces, vmalert, alertmanager, nginx, blackbox)"
-      - "pgsql-vip probe of 192.168.1.232"
-      - "ping of the 3 nodes"
-    freshness: "10s scrape (vmetrics_scrape_interval)"
-    freshness_limit: 30s
-    retention: "15d (-retentionPeriod); process up 6.7 d"
-    config_ref: [infra-bootstrap/pigsty/pigsty.yml, pigsty/roles/infra/defaults/main.yml]
-
-  - id: pigsty-vlogs
-    kind: logs
-    reach: { laptop: "LAN_CURL http://pigsty.bnei.lan/vlogs/select/logsql/query", cluster: same }
-    auth: none
-    knows:
-      - "Postgres"
-      - "Patroni"
-      - "pgbouncer"
-      - "etcd and syslog lines from the 3 Pigsty nodes (Vector)"
-    freshness: seconds
-    retention: "15d or 50GiB"
-    config_ref: [infra-bootstrap/pigsty/pigsty.yml, pigsty/roles/infra/defaults/main.yml]
-    verified: "config only, not queried"
-
-  - id: pigsty-alerts
-    kind: alerts
-    reach: { laptop: "LAN_CURL http://pigsty.bnei.lan/alertmgr/api/v2/alerts ; /vmalert/vmalert/groups", cluster: same }
-    auth: none
-    knows:
-      - "Pigsty's own Postgres/node/etcd alert rules (vmalert) and a 2nd Alertmanager (:9059)"
-    freshness: live
-    retention: in memory
-    notes: "receiver `default` has NO integrations: Pigsty alerts fire into a void. 0 firing at 12:16Z."
-    config_ref: [infra-bootstrap/pigsty/roles/infra/templates/ (alertmanager, vmalert rules)]
-
-  - id: pigsty-grafana
-    kind: derived
-    reach: { laptop: "LAN_CURL http://pigsty.bnei.lan/ui", cluster: same }
-    auth: "Pigsty default admin (do not use); dashboards also mirrored in grafana-cluster"
-    knows:
-      - "Pigsty PGSQL/NODE dashboards over pigsty-vmetrics"
-    freshness: per query
-    retention: none
-    config_ref: [infra-bootstrap/pigsty/roles/infra/templates/grafana/]
-
   - id: patroni-rest
     kind: state
     reach: { laptop: "LAN_CURL http://192.168.1.205:8008/cluster (or .207)", cluster: "same (CiliumNetworkPolicy must allow :8008)" }

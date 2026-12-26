@@ -213,7 +213,7 @@ func probeTargets(rl *Realms, id string) []string {
 }
 
 // Resolve is every row that gives name, by id then source: an id itself (as atlas's own name), or an alias. A name
-// written field=value (ins=etcd-1) matches only rows of that field. More than one id means the name is ambiguous:
+// written field=value (etcd_member=etcd-1) matches only rows of that field. More than one id means the name is ambiguous:
 // the caller shows them all, never one.
 func (a *Aliases) Resolve(name string) []Match {
 	name = strings.TrimSpace(name)

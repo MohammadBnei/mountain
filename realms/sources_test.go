@@ -11,11 +11,11 @@ func TestSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Sources) != 34 {
-		t.Errorf("%d sources, the registry lists 34", len(r.Sources))
+	if len(r.Sources) != 30 {
+		t.Errorf("%d sources, the registry lists 30", len(r.Sources))
 	}
-	// The three `atlas state` reads carry a limit.
-	for id, want := range map[string]time.Duration{"prom-cluster": 90 * time.Second, "pigsty-vmetrics": 30 * time.Second, "patroni-rest": 30 * time.Second} {
+	// The two `atlas state` reads carry a limit.
+	for id, want := range map[string]time.Duration{"prom-cluster": 90 * time.Second, "patroni-rest": 30 * time.Second} {
 		if s := r.Get(id); s == nil || s.Limit != want || s.Reach.Laptop == "" || s.Reach.Cluster == "" {
 			t.Errorf("%s: %+v", id, s)
 		}

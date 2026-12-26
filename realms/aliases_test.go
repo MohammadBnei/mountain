@@ -46,13 +46,17 @@ func TestResolve(t *testing.T) {
 	}{
 		{"guest-archive-h2", []string{"vm:pg01"}, "prom-cluster", Proven, "the -h2 suffix is the host, not pg02"},
 		{"guest-archive-h1", []string{"vm:pg02"}, "prom-cluster", Proven, ""},
-		{"ins=etcd-1", []string{"vm:pg02"}, "pigsty-vmetrics", Proven, "etcd-1 is on pg02"},
+		{"etcd_member=etcd-1", []string{"vm:pg02"}, "repo-declared", Declared, "etcd-1 is on pg02"},
 		{"etcd-1", []string{"vm:pg02"}, "", "", ""},
 		{"etcd-2", []string{"vm:pg01"}, "", "", ""},
 		{"pg-proxmox-1", []string{"pg:pg-proxmox-1"}, "patroni-rest", Proven, "the member, not the VM its ins also labels"},
 		{"PG-Proxmox", []string{"db:pg-proxmox"}, "", "", "case is not a name"},
 		{"vm:pg01", []string{"vm:pg01"}, "atlas", Proven, "an id is its own name"},
-		{"192.168.1.232", []string{"endpoint:pg-proxmox/vip"}, "pigsty-vmetrics", Proven, "the VIP is an endpoint"},
+		{"192.168.1.232", []string{"endpoint:pg-proxmox/vip"}, "repo-declared", Declared, "the VIP is an endpoint"},
+		{"192.168.1.197", []string{"vm:pg-etcd-witness"}, "repo-declared", Declared, "the witness's address, still its own"},
+		{"guest-pg-vip", []string{"endpoint:pg-proxmox/vip"}, "prom-cluster", Declared, "its probe is the endpoint's, not a machine's"},
+		{"guest-pg-etcd-1", []string{"vm:pg02"}, "prom-cluster", Declared, "etcd-1 is on pg02"},
+		{"guest-pg-etcd-2", []string{"vm:pg01"}, "prom-cluster", Declared, "etcd-2 is on pg01"},
 		{"postgres.bnei.lan", []string{"endpoint:pg-proxmox/vip"}, "pihole", Declared, ""},
 		{"postgres-1", []string{"vm:pg01"}, "repo-declared", Historical, ""},
 		{"esprimo-2", []string{"vm:esprimo-2"}, "k8s-api", Declared, ""},
@@ -79,10 +83,10 @@ func TestResolve(t *testing.T) {
 	if m := a.Members("db:pg-proxmox"); !slices.Equal(m, []string{"pg:pg-proxmox-1", "pg:pg-proxmox-2"}) {
 		t.Errorf("members %v", m)
 	}
-	if n := a.Names("vm:pg01", "prom-cluster", "target"); !slices.Equal(n, []string{"guest-archive-h2"}) {
+	if n := a.Names("vm:pg01", "prom-cluster", "target"); !slices.Equal(n, []string{"guest-archive-h2", "guest-pg-etcd-2"}) {
 		t.Errorf("pg01's probe names %v", n)
 	}
-	if n := a.Names("vm:pg01", "repo-declared", ""); len(n) != 0 {
+	if n := a.Names("vm:pg01", "repo-declared", "former-name"); len(n) != 0 {
 		t.Errorf("a historical name is a live name: %v", n)
 	}
 }
@@ -93,7 +97,7 @@ func TestAliasChecks(t *testing.T) {
 	const ok = `things:
   vm:pg01:
     aliases:
-      - {source: pigsty-vmetrics, field: nodename, name: pg01, status: proven, key: mac, at: 2026-11-14}
+      - {source: prom-cluster, field: nodename, name: pg01, status: proven, key: mac, at: 2026-11-14}
   endpoint:pg-proxmox/vip:
     vips: [192.168.1.232]
     aliases:
@@ -107,7 +111,7 @@ func TestAliasChecks(t *testing.T) {
 		t.Errorf("a historical row needs no date: %v", err)
 	}
 	for name, src := range map[string]string{
-		"one name, two ids, one source": add("  vm:pg02:\n    aliases:\n      - {source: pigsty-vmetrics, field: ins, name: PG01, status: proven, key: mac, at: 2026-11-14}\n"),
+		"one name, two ids, one source": add("  vm:pg02:\n    aliases:\n      - {source: prom-cluster, field: ins, name: PG01, status: proven, key: mac, at: 2026-11-14}\n"),
 		"a VIP as a VM's alias":         add("  vm:pg02:\n    aliases:\n      - {source: terraform-state, field: ipv4, name: 192.168.1.232, status: declared, key: mac, at: 2026-10-17}\n"),
 		"a VIP with a port":             add("  vm:pg02:\n    aliases:\n      - {source: terraform-state, field: ipv4, name: \"192.168.1.232:5432\", status: declared, key: mac, at: 2026-10-17}\n"),
 		"a declared join with no date":  strings.Replace(ok, ", at: 2026-11-14}\n  endpoint", "}\n  endpoint", 1),
@@ -142,7 +146,7 @@ func TestAliasDateUTC(t *testing.T) {
 	defer func(f func() time.Time) { now = f }(now)
 	now = func() time.Time { return time.Date(2026, 11, 14, 23, 30, 0, 0, time.UTC).In(zone) }
 	row := func(at string) string {
-		return "things:\n  vm:pg01:\n    aliases:\n      - {source: pigsty-vmetrics, field: nodename, name: pg01, status: proven, key: mac, at: " + at + "}\n" +
+		return "things:\n  vm:pg01:\n    aliases:\n      - {source: prom-cluster, field: nodename, name: pg01, status: proven, key: mac, at: " + at + "}\n" +
 			"      - {source: repo-declared, field: former-name, name: old, status: historical, key: name, at: " + at + "}\n"
 	}
 	if _, err := ParseAliases([]byte(row("2026-11-14")), rl, reg); err != nil {

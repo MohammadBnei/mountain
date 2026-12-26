@@ -1,7 +1,7 @@
 # The alias table (design-2026-11/door-hybrid-F.md stage 1): each thing's canonical id (internal/graph's kind:name),
 # then the names each source calls it, so `atlas resolve` and `atlas state` turn any of them into the id. First slice:
 # the Postgres plane and the Talos nodes (the kubespray k8s VMs are gone), plus what the name `proxmox` can mean. From
-# design-2026-11/alias-table.draft.yaml, re-checked live 2026-11-14 through k9s.
+# design-2026-11/alias-table.draft.yaml; the Postgres rows were re-checked live 2026-12-26 against the cluster's Prometheus.
 #
 # An alias: {source, field, name, status, key, at, note}
 #   source  a sources.yaml id: whose name it is
@@ -27,7 +27,7 @@ things:
   db:pg-proxmox:
     aliases:
       - {source: patroni-rest, field: scope, name: pg-proxmox, status: proven, key: name, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: cls, name: pg-proxmox, status: proven, key: name, at: 2026-11-14}
+      - {source: prom-cluster, field: cls, name: pg-proxmox, status: proven, key: name, at: 2026-12-26}
       - {source: repo-declared, field: pg_cluster, name: pg-proxmox, status: declared, key: name, at: 2026-11-14, note: "infra-bootstrap pigsty/pigsty.yml"}
 
   pg:pg-proxmox-1:
@@ -35,31 +35,33 @@ things:
     runs_on: vm:pg01
     aliases:
       - {source: patroni-rest, field: name, name: pg-proxmox-1, status: proven, key: ip, at: 2026-11-14, note: "Patroni host 192.168.1.205 = pigsty ip"}
-      - {source: pigsty-vmetrics, field: ins, name: pg-proxmox-1, status: proven, key: ip, at: 2026-11-14, note: "the same ins also labels pg01's node metrics: the VM is reached by instance, not ins"}
+      - {source: prom-cluster, field: ins, name: pg-proxmox-1, status: proven, key: ip, at: 2026-12-26, note: "job pgsql; the same ins also labels pg01's node-exporter series: the VM is reached by instance, not ins"}
 
   pg:pg-proxmox-2:
     part_of: db:pg-proxmox
     runs_on: vm:pg02
     aliases:
       - {source: patroni-rest, field: name, name: pg-proxmox-2, status: proven, key: ip, at: 2026-11-14, note: "Patroni host 192.168.1.207 = pigsty ip"}
-      - {source: pigsty-vmetrics, field: ins, name: pg-proxmox-2, status: proven, key: ip, at: 2026-11-14}
+      - {source: prom-cluster, field: ins, name: pg-proxmox-2, status: proven, key: ip, at: 2026-12-26}
 
   # vip-manager holds it on the leader. terraform state (2026-10-17) still lists .232 on pg02: never an alias.
   endpoint:pg-proxmox/vip:
     fronts: db:pg-proxmox
     vips: [192.168.1.232]
     aliases:
-      - {source: pigsty-vmetrics, field: vip, name: 192.168.1.232, status: proven, key: ip, at: 2026-11-14, note: "job pgsql-vip probes it from each member"}
+      - {source: prom-cluster, field: target, name: guest-pg-vip, status: declared, key: name, at: 2026-12-26, note: "blackbox TCP probe of 192.168.1.232:5432, the address the apps use; infra-bootstrap, no series seen yet"}
+      - {source: repo-declared, field: pg_vip_address, name: 192.168.1.232, status: declared, key: ip, at: 2026-12-26, note: "infra-bootstrap pigsty/pigsty.yml"}
       - {source: pihole, field: A, name: postgres.bnei.lan, status: declared, key: ip, at: 2026-11-14, note: "infra-bootstrap ansible/playbooks/vars/bnei-lan-records.yml"}
 
   # ---------------------------------------------------------------- the Pigsty VMs (and their etcd members)
   vm:pg01:
     aliases:
       - {source: prom-cluster, field: target, from: probes, status: proven, key: ip, at: 2026-11-14, note: "trap: -h2 is the HOST (server1), not the member number"}
-      - {source: pigsty-vmetrics, field: instance, name: "192.168.1.205:9100", status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: nodename, name: pg01, status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ip, name: 192.168.1.205, status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ins, name: etcd-2, status: proven, key: ip, at: 2026-11-14, note: "the etcd member on this VM (instance 192.168.1.205:2379)"}
+      - {source: prom-cluster, field: target, name: guest-pg-etcd-2, status: declared, key: name, at: 2026-12-26, note: "blackbox TLS handshake with the etcd member on this VM (192.168.1.205:2379); an alias row, not probes:, which keeps one probe per node"}
+      - {source: prom-cluster, field: instance, name: pg01, status: proven, key: name, at: 2026-12-26, note: "job node-exporter: instance is the host name"}
+      - {source: prom-cluster, field: nodename, name: pg01, status: proven, key: name, at: 2026-12-26}
+      - {source: prom-cluster, field: ip, name: 192.168.1.205, status: proven, key: name, at: 2026-12-26}
+      - {source: repo-declared, field: etcd_member, name: etcd-2, status: declared, key: ip, at: 2026-12-26, note: "the etcd member on this VM (etcd_seq 2 on 192.168.1.205 in infra-bootstrap pigsty/pigsty.yml)"}
       - {source: terraform-state, field: vmid, name: "205", status: declared, key: mac, at: 2026-10-17}
       - {source: terraform-state, field: mac, name: "bc:24:11:e8:da:d9", status: declared, key: mac, at: 2026-10-17}
       - {source: pihole, field: A, name: pg01.bnei.lan, status: declared, key: ip, at: 2026-11-14}
@@ -68,10 +70,11 @@ things:
   vm:pg02:
     aliases:
       - {source: prom-cluster, field: target, from: probes, status: proven, key: ip, at: 2026-11-14, note: "trap: -h1 is the HOST (bnei)"}
-      - {source: pigsty-vmetrics, field: instance, name: "192.168.1.207:9100", status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: nodename, name: pg02, status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ip, name: 192.168.1.207, status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ins, name: etcd-1, status: proven, key: ip, at: 2026-11-14, note: "trap: etcd-1 is on pg02, etcd-2 on pg01"}
+      - {source: prom-cluster, field: target, name: guest-pg-etcd-1, status: declared, key: name, at: 2026-12-26, note: "blackbox TLS handshake with the etcd member on this VM (192.168.1.207:2379); an alias row, not probes:, which keeps one probe per node"}
+      - {source: prom-cluster, field: instance, name: pg02, status: proven, key: name, at: 2026-12-26, note: "job node-exporter: instance is the host name"}
+      - {source: prom-cluster, field: nodename, name: pg02, status: proven, key: name, at: 2026-12-26}
+      - {source: prom-cluster, field: ip, name: 192.168.1.207, status: proven, key: name, at: 2026-12-26}
+      - {source: repo-declared, field: etcd_member, name: etcd-1, status: declared, key: ip, at: 2026-12-26, note: "trap: etcd-1 is on pg02, etcd-2 on pg01 (etcd_seq 1 on 192.168.1.207 in infra-bootstrap pigsty/pigsty.yml)"}
       - {source: terraform-state, field: vmid, name: "207", status: declared, key: mac, at: 2026-10-17}
       - {source: terraform-state, field: mac, name: "bc:24:11:30:4c:41", status: declared, key: mac, at: 2026-10-17}
       - {source: pihole, field: A, name: pg02.bnei.lan, status: declared, key: ip, at: 2026-11-14}
@@ -80,10 +83,10 @@ things:
   vm:pg-etcd-witness:
     aliases:
       - {source: prom-cluster, field: target, from: probes, status: proven, key: ip, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: instance, name: "192.168.1.197:9100", status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ins, name: pg-etcd-witness, status: proven, key: mac, at: 2026-11-14, note: "here ins is the VM (cls nodes)"}
-      - {source: pigsty-vmetrics, field: ip, name: 192.168.1.197, status: proven, key: mac, at: 2026-11-14}
-      - {source: pigsty-vmetrics, field: ins, name: etcd-3, status: proven, key: ip, at: 2026-11-14}
+      - {source: prom-cluster, field: instance, name: pg-etcd-witness, status: proven, key: name, at: 2026-12-26, note: "job node-exporter; no cls, ins or ip label on this one"}
+      - {source: prom-cluster, field: nodename, name: pg-etcd-witness, status: proven, key: name, at: 2026-12-26}
+      - {source: repo-declared, field: ip, name: 192.168.1.197, status: declared, key: ip, at: 2026-12-26, note: "infra-bootstrap ansible/playbooks/vars/bnei-lan-records.yml"}
+      - {source: repo-declared, field: etcd_member, name: etcd-3, status: declared, key: ip, at: 2026-12-26, note: "etcd_seq 3 on 192.168.1.197 in infra-bootstrap pigsty/pigsty.yml"}
       - {source: terraform-state, field: vmid, name: "303", status: declared, key: mac, at: 2026-10-17}
       - {source: pihole, field: A, name: pg-etcd-witness.bnei.lan, status: declared, key: ip, at: 2026-11-14}
 
