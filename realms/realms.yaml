@@ -250,7 +250,7 @@ watch:
   host:bnei: { prometheus: [PVEHostUnreachable, PVEHostProbeStale] }
   host:server1: { prometheus: [PVEHostUnreachable, PVEHostProbeStale] }
   host:ex-laptop: { prometheus: [PVEHostUnreachable, PVEHostProbeStale] }
-  db:pg-proxmox: { grafana: [postgres-replica-not-streaming] }
+  db:pg-proxmox: { prometheus: [PostgresNoLeader, PostgresAddressDown, PostgresEtcdMemberDown, PostgresReplicaNotStreaming, PostgresWalArchiveStalled, PgBackRestBackupTooOld, PostgresXidAgeHigh, PostgresConnectionsHigh], grafana: [pgbackrest-dropped-wal] }
   app:platform-prometheus: { grafana: [monitoring-blind, alertmanager-unreachable] }
   app:agent-fleet-core: { prometheus: [CardEventsOff, CardEventsParked, CardEventsStuck, CharacterTurnBudgetPace], grafana: [high-error-log-rate] }
   app:ukubi-bridge: { prometheus: [BridgeForgejoRelistErrors, BridgeForgejoRelistOff, BridgeForgejoWebhookOff], grafana: [dead-letter-uncleared, retention-failing, event-contract-not-loaded, event-contract-not-reloaded, event-type-uncontracted] }
