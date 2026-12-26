@@ -1,3 +1,3 @@
 # Image pin, written by ukubi-ci on every deploy; ArgoCD layers it over the default branch's values.
 image:
-  tag: "0dd908978ea8@sha256:174ef7e41061858e7abd4dddb68bbe95e98e2dd300511f36f6cf6302a2930850"
+  tag: "0e9f96972e03@sha256:57c70bc878f83342f5812515e9a5f035717c88067d864a60dc03b8e7112153d4"
