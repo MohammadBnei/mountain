@@ -68,7 +68,7 @@ const (
 
 // Grafana's datasource uids (infra-bootstrap gitops/platform/values/grafana/values.yaml), for the Explore URLs.
 const (
-	GrafanaProm  = "ds-prometheus"
+	GrafanaProm  = "ds-platform-prometheus"
 	GrafanaLoki  = "ds-loki"
 	GrafanaTempo = "ds-tempo"
 )

@@ -170,7 +170,7 @@ func TestTelemetryFaces(t *testing.T) {
 	f := tl.frame(ctx, "building:repo:agent-fleet", telemetryv1.Face_FACE_METRICS, telemetryv1.Window_WINDOW_15M, "", nil)
 	ser := f.GetMetrics().GetSeries()
 	if f.Unknown != "" || f.AtMs < before || len(ser) != 4 || ser[0].Name != "requests" || ser[3].Unit != "pods" || len(ser[0].Points) != 2 ||
-		ser[0].Points[1].AtMs != 1700000120000 || ser[0].Points[1].Value != 2 || !strings.Contains(f.ExploreUrl, "ds-prometheus") {
+		ser[0].Points[1].AtMs != 1700000120000 || ser[0].Points[1].Value != 2 || !strings.Contains(f.ExploreUrl, "ds-platform-prometheus") {
 		t.Errorf("metrics frame: %v", f)
 	}
 	for _, q := range b.asked {
